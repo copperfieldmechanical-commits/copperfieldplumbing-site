@@ -1,0 +1,134 @@
+@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Semibold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Bold.ttf") format("truetype");font-weight:700 900;font-display:swap}
+body{font-family:"Open Sans",Arial,sans-serif;line-height:1.65}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif}
+h2,h3{line-height:1.18}
+h2{letter-spacing:-.035em}
+.brand-name{letter-spacing:.065em}
+.hero{background:radial-gradient(ellipse at 81% 46%,#513322 0%,#172635 44%,#08131e 77%)}
+.hero .crown-art{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.hero .crown-mark{position:absolute;top:50%;right:1%;width:min(52vw,690px);aspect-ratio:1.56;transform:translateY(-50%);overflow:hidden;opacity:.27}
+.crown-mark img{position:absolute;width:185%;max-width:none;left:-42.5%;top:-20%;height:auto}
+.hero .crown-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08131e 4%,#08131ee8 28%,transparent 73%)}
+.hero h1{font-size:clamp(2.65rem,11.8vw,8.75rem);line-height:.94;letter-spacing:-.045em}
+.hero .slogan-intro{font-size:.42em;font-style:italic;font-weight:400;color:#f4ccac;letter-spacing:-.025em;margin-bottom:.25em}
+.hero .slogan-focus{color:#fff4e8}
+.button{background:linear-gradient(105deg,#f8c79b,#e8a36c)}
+@media(max-width:640px){
+  .hero .crown-mark{width:92vw;right:-24%;top:34%;opacity:.19}
+  .hero .crown-art::after{background:linear-gradient(90deg,#08131e 0%,transparent 78%)}
+}
+
+.branded-project-photo{position:relative}
+.branded-project-photo>img{display:block}
+.project-photo-brand{position:absolute;inset:auto 8px 8px auto;display:grid;justify-items:center;gap:2px;max-width:calc(100% - 16px);padding:6px 9px;color:#161616;background:rgba(255,255,255,.94);border-radius:4px;font-size:.58rem;line-height:1.2;text-align:center;pointer-events:none}
+.project-photo-emblem{display:block;width:32px;height:26px;background:url("./copperfield-logo.png") center -3px/64px 48px no-repeat}
+.project-photo-brand strong{font-size:.84rem;letter-spacing:.065em;line-height:1}
+.project-photo-company{font-size:.49rem;font-weight:700;letter-spacing:.14em}
+.project-photo-tagline{font-size:.53rem;margin-top:2px}
+
+.booking-banner {
+  background: #152735;
+  color: #fff;
+  border: 2px solid #ba825c;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: clamp(1.4rem, 4vw, 3rem);
+}
+.booking-banner h2 { color: white; margin: 0 0 .5rem; font-size: clamp(2rem, 4vw, 3.2rem); }
+.booking-banner p { color: #eef1f3; margin: 0; max-width: 52ch; }
+.booking-banner .button { margin: 0; font-weight: 800; }
+
+.booking-actions { display: grid; grid-template-columns: max-content max-content; align-items: center; gap: .75rem; max-width: 100%; }
+#booking .booking-maps { display: flex; grid-column: 1 / -1; min-height: 68px; gap: .8rem; align-items: center; padding: .55rem .85rem; border: 2px solid #ba825c; border-radius: 7px; color: #f3d4b9; font-size: clamp(1.12rem, 3.7vw, 1.28rem); line-height: 1.22; font-weight: 800; text-decoration: none; }
+#booking .booking-maps:hover, #booking .booking-maps:focus-visible { color: white; text-decoration: underline; text-underline-offset: .25em; }
+#booking .booking-maps-icon { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; background: #fff; }
+#booking .booking-maps-icon svg { width: 30px; height: 30px; }
+#booking { scroll-margin-top: 6rem; }
+
+.brand-type {
+  min-width: 0;
+  justify-items: center;
+  text-align: center;
+}
+header .wrap:has(.main-nav) {
+  width: min(1440px, calc(100% - 32px));
+}
+.main-nav a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+@media (min-width: 801px) {
+  header .wrap:has(.main-nav) .brand { flex: none; }
+  .brand-tagline { white-space: nowrap; }
+  .main-nav, .nav-categories { flex-wrap: nowrap; gap: clamp(5px, .7vw, 12px); }
+  .main-nav a { white-space: nowrap; padding-inline: clamp(7px, .85vw, 12px); }
+}
+@media (801px <= width <= 1060px) {
+  header .wrap:has(.main-nav) { flex-direction: column; gap: 0; padding-bottom: 12px; }
+  header .main-nav { justify-content: center; }
+}
+@media (max-width: 800px) {
+  header .wrap:has(.main-nav) { flex-direction: column; align-items: center; gap: 0; }
+  header .main-nav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+    align-items: stretch;
+    gap: .45rem;
+  }
+  .main-nav .nav-categories { display: contents; }
+}
+@media (max-width: 640px) {
+  .hero .wrap { min-height: min(440px, 65svh); padding-block: 3rem; }
+  .hero h1 { font-size: clamp(2.35rem, 11vw, 4.5rem); }
+  .booking-actions { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .booking-actions .button { text-align: center; }
+}
+
+main:has(> .page-crown) { position: relative; isolation: isolate; }
+.page-crown { position: absolute; z-index: -1; pointer-events: none; top: 0; left: 50%; width: 100vw; max-width: 100%; height: 400px; transform: translateX(-50%); overflow: hidden; }
+.page-crown .crown-mark { position: absolute; top: 50%; right: 1%; width: min(52vw, 690px); aspect-ratio: 1.56; transform: translateY(-50%); overflow: hidden; opacity: .16; }
+@media (max-width: 620px) {
+  .page-crown { height: 300px; }
+  .page-crown .crown-mark { width: 92vw; right: -24%; top: 34%; opacity: .11; }
+}
+
+.site-header { border-bottom: 1px solid #30404d; background: #0b1620; }
+.site-header .site-header-inner { width: min(1440px, calc(100% - 32px)); margin-inline: auto; min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.site-header .brand { display: flex; align-items: center; gap: 8px; flex: none; color: #fff4e8; text-decoration: none; font-weight: 700; }
+.site-header .brand-emblem { position: relative; display: block; flex: none; width: 60px; height: 52px; overflow: hidden; }
+.site-header .brand-emblem img { position: absolute; width: 120px; max-width: none; height: 90px; left: -30px; top: -6px; }
+.site-header .brand-type { display: grid; gap: 2px; line-height: 1.12; text-align: center; }
+.site-header .brand-company { font-size: .72rem; letter-spacing: .16em; }
+.site-header .brand-tagline { color: #ebb88f; font-size: .8rem; margin-top: 3px; }
+.site-header .main-nav { display: flex; align-items: center; flex-wrap: nowrap; gap: clamp(5px, .7vw, 12px); }
+.site-header .nav-categories { display: contents; }
+.site-header .main-nav a { color: #ebb88f; white-space: nowrap; text-decoration: none; font-size: clamp(.875rem, 1.15vw, 1rem); border: 1px solid #30404d; border-radius: 4px; padding: 7px clamp(7px, .85vw, 12px); }
+.site-header .main-nav a:hover, .site-header .main-nav a:focus-visible { border-color: #ebb88f; }
+@media (max-width: 1120px) {
+  .site-header .site-header-inner { flex-direction: column; justify-content: center; padding-block: 8px 12px; }
+  .site-header .main-nav { justify-content: center; flex-wrap: wrap; }
+}
+
+.site-header .brand { gap: 12px; }
+.site-header .brand-emblem { width: 88px; height: 76px; }
+.site-header .brand-emblem img { width: 176px; height: 132px; left: -44px; top: -9px; }
+.site-header .brand-name { font-size: clamp(1.65rem, 3vw, 2.35rem); line-height: 1; }
+.site-header .brand-company { font-size: .87rem; }
+.site-header .brand-tagline { font-size: .92rem; }
+@media (max-width: 480px) {
+  .site-header .brand { gap: 8px; }
+  .site-header .brand-emblem { width: 72px; height: 62px; }
+  .site-header .brand-emblem img { width: 144px; height: 108px; left: -36px; top: -7px; }
+  .site-header .brand-name { font-size: clamp(1.35rem, 6.5vw, 1.95rem); }
+  .site-header .brand-tagline { font-size: .78rem; white-space: normal; }
+}
