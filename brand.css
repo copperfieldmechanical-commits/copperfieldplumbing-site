@@ -1,6 +1,6 @@
-@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Semibold.ttf") format("truetype");font-weight:600;font-display:swap}
-@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Bold.ttf") format("truetype");font-weight:700 900;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Regular.woff2") format("woff2"),url("./fonts/OpenSans-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Semibold.woff2") format("woff2"),url("./fonts/OpenSans-Semibold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Open Sans";src:url("./fonts/OpenSans-Bold.woff2") format("woff2"),url("./fonts/OpenSans-Bold.ttf") format("truetype");font-weight:700 900;font-display:swap}
 body{font-family:"Open Sans",Arial,sans-serif;line-height:1.65}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif}
 h2,h3{line-height:1.18}
@@ -23,7 +23,7 @@ h2{letter-spacing:-.035em}
 .branded-project-photo{position:relative}
 .branded-project-photo>img{display:block}
 .project-photo-brand{position:absolute;inset:auto 8px 8px auto;display:grid;justify-items:center;gap:2px;max-width:calc(100% - 16px);padding:6px 9px;color:#161616;background:rgba(255,255,255,.94);border-radius:4px;font-size:.58rem;line-height:1.2;text-align:center;pointer-events:none}
-.project-photo-emblem{display:block;width:32px;height:26px;background:url("./copperfield-logo.png") center -3px/64px 48px no-repeat}
+.project-photo-emblem{display:block;width:32px;height:26px;background:url("./copperfield-logo-small.png") center -3px/64px 48px no-repeat}
 .project-photo-brand strong{font-size:.84rem;letter-spacing:.065em;line-height:1}
 .project-photo-company{font-size:.49rem;font-weight:700;letter-spacing:.14em}
 .project-photo-tagline{font-size:.53rem;margin-top:2px}
