@@ -290,7 +290,7 @@ async function load(fresh){
     S.mats=mats.map((r,i)=>({row:i+2,raw:r,job:r[0],date:r[1]||'',said:r[2]||'',prod:r[3]||'',size:r[4]||'',qty:r[5]||'',bought:r[6]||'',notes:r[7]||''})).filter(m=>m.job);
     S.log=log.filter(r=>r[1]).map(r=>({date:r[0]||'',job:r[1],note:r[2]||'',ids:((String(r[5]||'').match(/ids:\s*([\w,-]+)/)||[])[1]||'').split(',').filter(Boolean)}));
     S.vn=vn.map((r,i)=>({row:i+2,at:r[0]||'',status:r[1]||'',kind:r[2]||'',job:r[3]||'',audio:r[4]||'',text:r[6]||'',kept:String(r[7]||'').split(',').map(x=>x.trim()).filter(Boolean)})).filter(v=>v.audio);
-    S.tx=tx.filter(r=>r[0]).map(r=>({date:String(r[0]),acct:r[1]||'',desc:r[2]||'',in:r[3]||'',out:r[4]||'',type:r[5]||'',cat:r[6]||'',who:r[7]||'',month:String(r[9]||String(r[0]).slice(0,7))}));
+    S.tx=tx.filter(r=>r[0]).map(r=>({date:String(r[0]),acct:r[1]||'',desc:r[2]||'',in:r[3]||'',out:r[4]||'',type:r[5]||'',cat:r[6]||'',who:r[7]||'',note:r[8]||'',month:String(r[9]||String(r[0]).slice(0,7))}));
     $('status').textContent='';$('setup').style.display='none';
     loadCal();
     $('fresh').textContent='Last read: '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
@@ -345,7 +345,7 @@ function render(){
   $('moneytot').innerHTML=card('Income this month',m.inc,mo)+card('Costs this month',m.cost,mo)+card('Income '+yr,y.inc,'Jan to now')+card('Costs '+yr,y.cost,'Jan to now')+card('Net '+yr,y.inc-y.cost,'income minus costs')+(lastM!==mo?'<div class="card small">Last month with data in the sheet: <span class="n">'+esc(lastM)+'</span></div>':'');
   const ks=Object.keys(agg).sort().reverse().slice(0,13),mx=Math.max(1,...ks.map(k=>Math.max(agg[k].inc,agg[k].cost)));
   $('months').innerHTML=ks.map(k=>{const g=agg[k];return '<div class="it"><div class="t n">'+esc(k)+' <span class="small">net '+cad(g.inc-g.cost)+'</span></div><div class="mb"><i style="width:'+(g.inc/mx*100).toFixed(1)+'%;background:var(--ok)"></i></div><div class="small n">In '+cad(g.inc)+'</div><div class="mb"><i style="width:'+(g.cost/mx*100).toFixed(1)+'%;background:var(--cu)"></i></div><div class="small n">Out '+cad(g.cost)+'</div></div>'}).join('');
-  $('tx').innerHTML=S.tx.filter(x=>/^(income|cost)$/i.test(x.type)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25).map(x=>'<div class="it"><div class="t n">'+(x.in?'<span style="color:var(--ok)">+'+esc(x.in)+'</span>':'<span>−'+esc(x.out)+'</span>')+'</div><div class="m"><span class="n">'+esc(x.date)+'</span> · <bdi>'+esc(x.cat||x.desc)+'</bdi> · <bdi>'+esc(x.who)+'</bdi></div></div>').join('');
+  window.CF?.drawMoney&&setTimeout(CF.drawMoney,0);$('tx').innerHTML=S.tx.filter(x=>/^(income|cost)$/i.test(x.type)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25).map(x=>'<div class="it"><div class="t n">'+(x.in?'<span style="color:var(--ok)">+'+esc(x.in)+'</span>':'<span>−'+esc(x.out)+'</span>')+'</div><div class="m"><span class="n">'+esc(x.date)+'</span> · <bdi>'+esc(x.cat||x.desc)+'</bdi> · <bdi>'+esc(x.who)+'</bdi></div></div>').join('');
 }
 
 function route(){scrollTo(0,0);const h=(location.hash||'#home').slice(1),id=['home','cal','jobs','time','materials','money'].includes(h)?h:'home';document.querySelectorAll('main section').forEach(s=>s.classList.toggle('show',s.id===id));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===id))}
@@ -923,6 +923,49 @@ btn.addEventListener('click', async () => {
   box.querySelector('.go').onclick = stop;
   box.querySelector('.no').onclick = () => { cancel = true; stop(); };
   mr.start(1000);
+});
+})();
+</script>
+<script>// Owner only: find and open any file in the Copperfield Google Drive, and see the money split and rows to check.
+(function(){
+if(!window.CF||!CF.who)return;
+const $f=id=>document.getElementById(id);
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kind=m=>/folder/.test(m)?'📁':/spreadsheet/.test(m)?'📊':/document/.test(m)?'📄':/presentation/.test(m)?'📽':/pdf/.test(m)?'📕':/image/.test(m)?'🖼':/video|audio/.test(m)?'🎞':'📎';
+CF.who.then(m=>{
+  if(m.role!=='owner')return;
+  // Files, on Home
+  const home=$f('home');
+  if(home){
+    home.insertAdjacentHTML('beforeend','<h2>Files</h2><div class="btns"><input id="fq" type="search" placeholder="Find a file in your Drive" dir="auto" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit"><button class="pri" id="fgo">Find</button></div><div class="list" id="flist"><p class="small">Loading your latest files…</p></div>');
+    let n=0;
+    async function find(){const my=++n,q=$f('fq').value.trim();$f('flist').innerHTML='<p class="small">Looking…</p>';
+      try{const r=await CF.api('driveList',{q});if(my!==n)return;
+        $f('flist').innerHTML=r.length?r.map(x=>'<div class="it"><div class="t"><a href="'+e(x.url)+'" target="_blank" rel="noopener"><bdi>'+kind(x.mime)+' '+e(x.name)+'</bdi></a></div><div class="m small n">'+e(x.updated)+'</div></div>').join(''):'<p class="small">Nothing found'+(q?' for "'+e(q)+'"':'')+'.</p>';
+      }catch(err){if(my===n)$f('flist').innerHTML='<p class="small">Could not read your Drive right now. Try again.</p>'}}
+    $f('fgo').onclick=find;$f('fq').addEventListener('keydown',ev=>{if(ev.key==='Enter')find()});
+    find();
+  }
+  // Money: company (BMO) and Armin (RBC) this month, and rows that need a look
+  const money=$f('money');
+  if(money){
+    money.querySelector('h2').insertAdjacentHTML('afterend','<div class="grid" id="msplit"></div><div id="mreview"></div>');
+    const num=s=>Number(String(s||'').replace(/[^0-9.-]/g,''))||0;
+    const cad=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+    function draw(){
+      const tx=(typeof S!=='undefined'&&S.tx)||[];if(!tx.length)return;
+      const mo=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
+      const g={c:{inc:0,cost:0},a:{pay:0,inc:0,cost:0}};
+      tx.filter(x=>x.month===mo).forEach(x=>{const bmo=/^BMO/i.test(x.acct),t=String(x.type).toLowerCase();
+        if(bmo){if(t==='income')g.c.inc+=num(x.in);if(t==='cost')g.c.cost+=num(x.out);if(t==='refund')g.c.cost-=num(x.in)}
+        else{if(t==='armin income')g.a.pay+=num(x.in);if(t==='income')g.a.inc+=num(x.in);if(t==='cost')g.a.cost+=num(x.out);if(t==='refund')g.a.cost-=num(x.in)}});
+      const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div><div class="small">'+sub+'</div></div>';
+      $f('msplit').innerHTML=card('Company income',g.c.inc,'BMO · '+mo)+card('Company costs',g.c.cost,'BMO · '+mo)+card('Pay from Copperfield',g.a.pay,'Armin, RBC · '+mo)+card('Armin costs',g.a.cost,'RBC · '+mo);
+      const rv=tx.filter(x=>/review|ask armin|guess/i.test(x.note||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      $f('mreview').innerHTML=rv.length?'<h2>To check ('+rv.length+')</h2><div class="list">'+rv.slice(0,15).map(x=>'<div class="it"><div class="t n">'+(x.in?'+'+e(x.in):'−'+e(x.out))+' <span class="small">'+e(x.date)+'</span></div><div class="m"><bdi>'+e(x.who||x.desc)+'</bdi> · <span class="small"><bdi>'+e(x.note)+'</bdi></span></div></div>').join('')+'</div>'+(rv.length>15?'<p class="small">Plus '+(rv.length-15)+' more in the sheet.</p>':''):'';
+    }
+    window.CF.drawMoney=draw;draw();
+  }
 });
 })();
 </script>
