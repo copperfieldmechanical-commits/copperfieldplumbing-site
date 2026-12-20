@@ -825,5 +825,33 @@ $('allow').addEventListener('click',async()=>{
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>// Team: Armin adds people or turns their access off. Only the owner sees this.
+(function(){
+if(!window.CF||!CF.who)return;
+const $t=id=>document.getElementById(id);
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=c=>location.origin+location.pathname+'?c='+encodeURIComponent(c);
+CF.who.then(m=>{
+  if(m.role!=='owner')return;
+  const sec=$t('time');if(!sec)return;
+  sec.insertAdjacentHTML('beforeend','<h3>Team</h3><p class="small">Each person opens the app with their own link. Turn someone off and their link stops working right away. Their past hours stay.</p><div class="list" id="teamlist"><p class="small">Loading…</p></div><div class="btns"><input id="teamname" placeholder="New person\'s name" dir="auto" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit"><button class="pri" id="teamadd">Add</button></div><p class="small" id="teammsg"></p>');
+  async function draw(){
+    try{const rows=await CF.api('teamList');
+      $t('teamlist').innerHTML=rows.map(r=>'<div class="it"><div class="t">'+e(r.name)+(r.role==='owner'?' <span class="small">(you)</span>':'')+(r.active?'':' <span class="small">· off</span>')+'</div>'+(r.role==='owner'?'':'<div class="btns"><button class="tcopy" data-c="'+e(r.code)+'" data-n="'+e(r.name)+'">Copy link</button><button class="tset" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-a="'+(r.active?'No':'Yes')+'">'+(r.active?'Turn off':'Turn on')+'</button></div>')+'</div>').join('')||'<p class="small">No one yet.</p>';
+    }catch(x){$t('teamlist').innerHTML='<p class="small err">'+e(x.message||x)+'</p>'}
+  }
+  sec.addEventListener('click',async ev=>{
+    const c=ev.target.closest('.tcopy');
+    if(c){const u=link(c.dataset.c);try{await navigator.clipboard.writeText(u);$t('teammsg').textContent='Link for '+c.dataset.n+' copied. Send it to them by text.'}catch(x){$t('teammsg').textContent=u}return}
+    const s=ev.target.closest('.tset');
+    if(s){s.disabled=true;try{await CF.api('teamSet',{row:+s.dataset.r,name:s.dataset.n,active:s.dataset.a});$t('teammsg').textContent=s.dataset.n+(s.dataset.a==='No'?' is turned off.':' is turned on.')}catch(x){$t('teammsg').textContent=x.message||String(x)}draw();return}
+    if(ev.target.id==='teamadd'){const n=$t('teamname').value.trim();if(!n)return;ev.target.disabled=true;
+      try{const r=await CF.api('teamAdd',{name:n});$t('teamname').value='';$t('teammsg').textContent=r.name+' added. Tap Copy link next to their name and send it to them.'}catch(x){$t('teammsg').textContent=x.message||String(x)}
+      ev.target.disabled=false;draw()}
+  });
+  draw();
+});
+})();
+</script>
 </body>
 </html>
