@@ -1,100 +1,829 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copperfield Office</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CF Voice">
+<meta name="apple-mobile-web-app-title" content="Copperfield">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Copperfield Voice</title>
-<style>
-:root{--band:#2a1609;--cu:#b5602c;--card:#fff;--ink:#17191b;--mute:#5d646b;--warn:#a33a12;--ok:#1f7a44}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--band);color:#fff;font:16px/1.55 "Inter Tight",-apple-system,system-ui,sans-serif}
-main{padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px;max-width:520px;margin:0 auto}
-h1{font-size:30px;line-height:1.1;margin:0;font-weight:800}h1 b{color:var(--cu)}
-#mic{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:130px;padding:0 22px;border-radius:12px;border:1px solid var(--cu);background:var(--cu);color:#fff;font:inherit;font-size:15px;font-weight:700}
-.out{background:var(--card);color:var(--ink);border-radius:16px;padding:14px;display:none}.out p{margin:0 0 6px}
-.rep{font-weight:600}.ok{color:var(--ok)}.err{color:var(--warn)}.small{color:var(--mute);font-size:14px}
-.it{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #e6e6e6}.it span{flex:1}
-.it button{font:inherit;font-size:14px;border-radius:10px;padding:6px 12px;border:1px solid var(--cu);background:var(--cu);color:#fff}.it button.g{background:none;color:var(--mute);border-color:#ccc}
-#rec{position:fixed;inset:0;background:#000;z-index:10;display:flex;align-items:center;justify-content:center}#rec[hidden]{display:none}
-.recin{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%;padding:24px}.rect{color:#f1dccd;font-size:20px;font-weight:600}
-#time{color:#fff;font-size:44px;font-weight:700;font-variant-numeric:tabular-nums}#bars{display:flex;align-items:center;gap:5px;height:120px}#bars i{display:block;width:8px;height:8px;border-radius:4px;background:var(--cu)}
-#stop{background:#d93b30;color:#fff;border:0;border-radius:99px;font:inherit;font-size:19px;font-weight:700;padding:18px 34px;min-width:230px}
-#cancel{background:none;border:1px solid #555;color:#ccc;border-radius:99px;padding:12px 26px;font:inherit;font-size:15px}
-</style></head>
-<body><main>
-<h1>Copperfield <b>Voice</b></h1>
-<button id="mic" type="button">🎙 Voice</button>
-<div class="out" id="msg"></div>
-</main>
-<div id="rec" hidden><div class="recin"><div class="rect">Listening… talk now</div><div id="time">0:00</div><div id="bars"></div><button type="button" id="stop">Stop and send</button><button type="button" id="cancel">Cancel</button></div></div>
-<script>
-(()=>{
-const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
-// settings come from the link (#u=...) and are kept on this phone
-const hp=new URLSearchParams(location.hash.slice(1));
-if(hp.get('u')){try{localStorage.setItem('cfv',JSON.stringify({u:hp.get('u')}))}catch(e){}}
-let cfg={u:hp.get('u')};if(!cfg.u){try{cfg=JSON.parse(localStorage.getItem('cfv')||'{}')}catch(e){cfg={}}}
-const say=(t,c)=>{const m=$('msg');m.style.display=t?'block':'none';m.innerHTML=t?'<p class="rep '+(c||'')+'">'+t+'</p>':'';};
-if(!cfg.u||!/^https:\/\/script\.google\.com\//.test(cfg.u)){say('This page needs your personal link. Open the link Claude gave you.','err');$('mic').disabled=true;return}
-// recordings wait on this phone until they are saved
-const DB={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((r,j)=>{const q=indexedDB.open('cf-voice',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});return this.db},
-  async tx(m,f){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('rec',m),q=f(t.objectStore('rec'));t.oncomplete=()=>r(q&&q.result);t.onerror=()=>j(t.error)})},
-  mem:{},async put(x){this.mem[x.id]=x;try{await this.tx('readwrite',s=>s.put(x))}catch(e){}},
-  async del(id){delete this.mem[id];try{await this.tx('readwrite',s=>s.delete(id))}catch(e){}},
-  async all(){let a=[];try{a=await this.tx('readonly',s=>s.getAll())||[]}catch(e){}const ids=new Set(a.map(x=>x.id));return a.concat(Object.values(this.mem).filter(x=>!ids.has(x.id)))}};
-const stamp=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(/[, :]+/g,'-');
-const when=()=>new Date().toLocaleString('en-CA',{timeZone:'America/Toronto',hour12:false}).replace(',','');
-const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
-let busy=false;
-async function send(x){
-  if(busy)return;busy=true;let last='';
-  try{
-    say('Sending…');const data=await b64(x.blob);
-    for(let i=0;i<5;i++){
-      try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),90000);
-        const r=await fetch(cfg.u,{method:'POST',body:JSON.stringify({id:x.id,at:x.at,ext:x.ext,type:x.type,data}),signal:ctl.signal,redirect:'follow'});clearTimeout(t);
-        const j=await r.json();if(j.ok){await DB.del(x.id);say('Saved ✓<br><span class="small">The text shows in Copperfield Office under Voice notes once it is ready.</span>','ok');await draw();return true}
-        last=j.error||'not saved'}
-      catch(e){last=e.name==='AbortError'?'took too long':(e.message||String(e))}
-      say('Sending… trying again ('+(i+2)+' of 5)');await wait([2000,5000,10000,20000][i]||20000)}
-    say('Not saved yet<br><span class="small">'+last.replace(/[<>&]/g,'')+'. Your recording is kept on this phone. Tap Send below when you have signal.</span>','err');await draw();return false
-  }finally{busy=false}
+<style>html.crew [data-t="cal"],html.crew [data-t="money"],html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
+<script>// Copperfield Office on the website: talks to Armin's Google script instead of Claude.
+(function(){
+const API='https://script.google.com/macros/s/AKfycbwRlE_QnlPlE0ODUFFwvdvsHGZog75tAHSCN3gdZ9Hknc06e2NfEYcwDDcc_D9DFAWAEA/exec';
+const qp=new URLSearchParams(location.search);
+let CODE=qp.get('c')||'';
+try{if(CODE)localStorage.setItem('cfo_code',CODE);else CODE=localStorage.getItem('cfo_code')||''}catch(e){}
+window.CF={code:CODE,name:'',role:''};
+async function api(op,args){
+  const again=/^(get|folderFind|fileFind|me|fileGet|calendar|fileCreate|folderCreate|transcribe)$/.test(op);
+  const wait=i=>new Promise(r=>setTimeout(r,1500*(i+1)));
+  let last;
+  for(let i=0;i<(again?3:1);i++){
+    let j;
+    try{const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({op,code:CODE},args||{})),redirect:'follow'});j=await r.json()}
+    catch(e){last={code:'network',message:'No connection. Try again.'};await wait(i);continue}
+    if(j.ok)return j.data;
+    if(j.error==='code')throw {code:'bad_code',message:'This link is not valid. Open your personal link again.'};
+    if(j.error==='not allowed')throw {code:'not_allowed',message:'Your account cannot do this.'};
+    last={code:'error',message:j.error};
+    if(!again||/not set yet|row changed|too big|not found/.test(j.error))throw last;
+    await wait(i);
+  }
+  throw last;
 }
-async function draw(){const a=(await DB.all()).filter(x=>x&&x.blob);
-  const L=a.length?'<p class="small">Not saved yet:</p>'+a.map(x=>'<div class="it"><span>'+'Voice '+x.at.slice(5,16)+'</span><button data-s="'+x.id+'">Send</button><button class="g" data-d="'+x.id+'">Delete</button></div>').join(''):'';const m=$('msg');m.querySelectorAll('.pend').forEach(n=>n.remove());if(L){m.insertAdjacentHTML('beforeend','<div class="pend">'+L+'</div>');m.style.display='block'}}
-$('msg').addEventListener('click',async e=>{const s=e.target.dataset.s,d=e.target.dataset.d;
-  if(s){const x=(await DB.all()).find(y=>y.id===s);if(x)send(x)}
-  if(d&&confirm('Delete this recording?')){await DB.del(d);draw()}});
-// recording
-let rec=null,raf=0,ac=null;
-function meter(stream){const b=$('bars');b.innerHTML='<i></i>'.repeat(24);const bars=[...b.children],t0=Date.now();let an=null,d;
-  try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();an=ac.createAnalyser();an.fftSize=64;ac.createMediaStreamSource(stream).connect(an);d=new Uint8Array(an.frequencyBinCount)}catch(e){an=null}
-  const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-    if(an){an.getByteFrequencyData(d);bars.forEach((x,i)=>x.style.height=Math.max(8,Math.min(120,d[i%d.length]/2))+'px')}
-    if(s>=300&&rec)stop();raf=requestAnimationFrame(tick)};tick()}
-function endUI(){cancelAnimationFrame(raf);try{ac&&ac.close()}catch(e){}ac=null;$('rec').hidden=true;$('bars').innerHTML=''}
-function stop(cancel){if(!rec)return;rec.cancel=!!cancel;if(rec.mr.state!=='inactive')rec.mr.stop()}
-$('cancel').onclick=()=>stop(true);$('stop').onclick=()=>stop();
-$('mic').addEventListener('click',async()=>{
-  if(rec){stop();return}
-  if(busy){say('Still sending the last one…');return}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){say('This browser cannot record. Open the page in Safari.','err');return}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
-  catch(e){say(e.name==='NotAllowedError'?'The microphone was not allowed. In Settings > Safari > Microphone, choose Ask or Allow, then try again.':'The microphone could not start ('+e.name+').','err');return}
-  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
-  const mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),chunks=[];rec={mr,cancel:false};
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=async()=>{const c=rec.cancel;rec=null;stream.getTracks().forEach(t=>t.stop());endUI();if(c){say('');draw();return}
-    const type=String(mr.mimeType||mt||'audio/mp4').split(';')[0],blob=new Blob(chunks,{type});
-    if(blob.size<1500){say('Too short. Try again.','err');return}
-    const x={id:stamp(),at:when(),ext:/webm/.test(type)?'webm':'m4a',type,blob};await DB.put(x);send(x)};
-  mr.start(1000);$('rec').hidden=false;say('');meter(stream);
-});
-draw();
+window.CF.api=api;
+const wrap=x=>({payload:{content:x}});
+const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
+const tl=n=>n.map(x=>({name:x}));
+const MCP={
+  async listTools(){return {fileArgs:false,servers:[
+    {server:'Google Sheets',tools:tl(['get_values','update_values','append_values','update_spreadsheet'])},
+    {server:'Google Drive 0a499309',tools:tl(['search_files','create_file','download_file_content'])},
+    {server:'Google Calendar',tools:tl(['list_events'])}]}},
+  async callTool(server,tool,inp){
+    inp=inp||{};
+    switch(tool){
+      case 'get_values':return wrap({values:await api('get',{id:inp.spreadsheetId,range:inp.range})});
+      case 'update_values':return wrap(await api('update',{id:inp.spreadsheetId,range:inp.range,values:inp.values}));
+      case 'append_values':return wrap(await api('append',{id:inp.spreadsheetId,range:inp.range,values:inp.values}));
+      case 'update_spreadsheet':{const d=((inp.requests||[])[0]||{}).deleteDimension;if(!d)throw {code:'error',message:'unsupported change'};return wrap(await api('deleteRow',{sheetId:d.range.sheetId,row:d.range.startIndex+1}))}
+      case 'search_files':{
+        const q=String(inp.query||'');
+        if(/Copperfield Office - Job Photos/.test(q))return wrap({files:[{id:'PHOTO_ROOT'}]});
+        const t=((q.match(/title = '((?:[^'\\]|\\.)*)'/)||[])[1]||'').replace(/\\'/g,"'");
+        const p=(q.match(/parentId = '([^']+)'/)||[])[1]||'';
+        const f=p==='PHOTO_ROOT'?await api('folderFind',{title:t}):await api('fileFind',{parent:p,title:t});
+        return wrap({files:f?[f]:[]})}
+      case 'create_file':
+        if(inp.contentMimeType==='application/vnd.google-apps.folder')return wrap(await api('folderCreate',{title:inp.title}));
+        return wrap(await api('fileCreate',{parent:inp.parentId,title:inp.title,b64:typeof inp.base64Content==='string'?inp.base64Content:await toB64(inp.base64Content.$file.data),mime:inp.contentMimeType}));
+      case 'download_file_content':return wrap(await api('fileGet',{fileId:inp.fileId}));
+      case 'list_events':return wrap(await api('calendar',{start:inp.startTime,end:inp.endTime}));
+    }
+    throw {code:'error',message:'unsupported: '+tool};
+  }
+};
+const SAMPLE=async(input,opts)=>{
+  opts=opts||{};
+  const prompt=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
+  const images=[];for(const b of (opts.images||[]))images.push(await toB64(b));
+  const r=await api('ai',{prompt,images,json:/Return ONLY JSON/.test(prompt)});
+  return {text:r.text,truncated:false};
+};
+SAMPLE.limits=async()=>({images:true});
+const TTS={speak:t=>new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0600-\u06FF]/.test(t)?'fa-IR':'en-CA';u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}})};
+if(CODE){
+  const who=api('me').then(m=>{window.CF.name=m.name;window.CF.role=m.role;document.documentElement.classList.toggle('crew',m.role!=='owner');return m});
+  window.claude={use:async n=>{if(n==='mcp'){await who.catch(()=>{});return MCP}return n==='sample'?SAMPLE:n==='tts'?TTS:null}};
+  window.CF.who=who;
+}
 })();
 </script>
-</body></html>
+<meta name="claude:search" content="A mobile-first business office app for a small plumbing company. The owner speaks or types, an assistant turns it into time sheet shifts, material requests or job notes, and nothing is saved until he taps Confirm. Tabs show today's crew, pay owed, jobs, materials and recent money, read live from Google Sheets. Like a simple field-service or job-management app with a voice assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#141618);--card:light-dark(#fff,#1e2124);--ink:light-dark(#17191b,#eef0f2);--mute:light-dark(#5d646b,#9aa3ab);--line:light-dark(#dfe3e6,#2c3135);--cu:#b5602c;--cu2:light-dark(#8a4318,#e08a55);--band:light-dark(#2a1609,#1a0f08);--ok:light-dark(#1f7a44,#5fcf8c);--warn:light-dark(#a33a12,#ff9a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:170px}
+.n,bdi{font-family:"Inter Tight",Vazirmatn,sans-serif;unicode-bidi:isolate}
+header{background:var(--band);color:#fff;padding:18px 16px 22px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:800}
+h1 span{color:var(--cu)}
+.sub{color:#d9c3b4;font-size:14px;margin-top:4px}
+.ask{background:var(--band);padding:0 16px 22px;color:#fff}
+.ask .wrap{padding:0;display:grid;gap:10px}
+.row{display:flex;gap:10px;align-items:stretch}
+#mic{flex:none;width:76px;height:76px;border-radius:50%;border:0;background:var(--cu);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 6px #b5602c33}
+#mic.on{background:#e2382a;box-shadow:0 0 0 10px #e2382a44}
+#mic svg{width:34px;height:34px}
+#ask{flex:1;font:16px/1.5 "Inter Tight",system-ui,sans-serif;border-radius:16px;border:1px solid #5a3a26;background:#1b0e06;color:#fff;padding:12px;resize:none;min-height:76px}
+#ask::placeholder{color:#a88f80}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.pri{background:var(--cu);border-color:var(--cu);color:#fff;font-weight:700}
+.ghost{background:transparent;color:#f1dccd;border-color:#5a3a26}
+#say{display:none}
+#media{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#media .lb{font-size:15px;line-height:1.2;justify-content:center;padding:0 6px;min-height:46px;white-space:nowrap}
+.lb.big{background:var(--cu);border-color:var(--cu);color:#fff;font-weight:700;padding:0 22px}
+.lb{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;border:1px solid #5a3a26;color:#f1dccd;padding:0 16px;cursor:pointer}
+#thumbs{display:flex;gap:6px;flex-wrap:wrap}#thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}#thumbs .small{color:#d9c3b4}
+.out{background:var(--card);color:var(--ink);border-radius:16px;padding:14px;display:none}
+.out p{margin:0 0 8px}
+.act{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.act b{display:block;color:var(--cu2)}
+.act .k{font-size:13px;color:var(--mute)}
+.act.bad{border-color:var(--warn)}
+.act .w{color:var(--warn);font-size:14px}
+.act.skip{opacity:.6}.rep{font-weight:600;margin:0 0 8px}.tb{border-collapse:collapse;width:100%;font-size:14px;margin:4px 0 8px}.tb th,.tb td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:start}.tb th{color:var(--mute);font-weight:600}.th2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.th2 img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+main .wrap{padding-top:16px}
+section{display:none}section.show{display:block}
+h2{font-size:22px;margin:18px 0 8px;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.big{font-size:28px;font-weight:700;line-height:1.1}
+.lbl{color:var(--mute);font-size:14px}
+.list .it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.it .t{font-weight:700}
+.it .m{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:light-dark(#f6e6dc,#3a2416);color:var(--cu2)}
+.tag.open{background:light-dark(#fde3d9,#4a2214);color:var(--warn)}
+nav{position:fixed;left:0;right:0;bottom:0;padding:6px max(8px,calc((100% - 760px)/2)) var(--navlift,78px);transition:padding-bottom .2s ease;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));z-index:6;box-shadow:0 4px 18px #0003;overflow:hidden}
+nav a{color:var(--mute);text-decoration:none;text-align:center;padding:9px 2px 7px;font-size:13px;font-weight:600;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}nav a i{font-style:normal;font-size:24px;line-height:1}
+nav a.on{color:var(--cu2);font-weight:700;background:light-dark(#f6e6dc,#3a2416);border-radius:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.bar button.on{background:var(--cu);color:#fff;border-color:var(--cu)}
+#status{font-size:14px;color:var(--mute);margin:8px 0}
+.err{color:var(--warn)}
+.setup{margin:4px 0 12px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#micnote{margin:0 0 12px;border-color:var(--cu)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+.small{font-size:13px;color:var(--mute)}
+.fl{display:grid;gap:4px;margin:8px 0;font-size:14px;color:var(--mute)}.fl input,.fl select{font:16px 'Inter Tight',system-ui,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+#rec{position:fixed;inset:0;background:#000;z-index:300;display:flex;align-items:center;justify-content:center}#rec[hidden]{display:none}.recin{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%;padding:24px}.rect{color:#f1dccd;font-size:20px;font-weight:600}#rtime{color:#fff;font-size:44px;font-weight:700}#rbars{display:flex;align-items:center;gap:5px;height:120px}#rbars i{display:block;width:8px;height:8px;border-radius:4px;background:var(--cu);transition:height .08s}#rstop{background:#d93b30;color:#fff;border:0;border-radius:99px;font-size:19px;font-weight:700;padding:18px 34px;min-width:230px}#rcancel{background:none;border:1px solid #555;color:#ccc;border-radius:99px;padding:12px 26px;font-size:15px}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:10;font-weight:600}#toast[hidden]{display:none}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.calhead h2{margin:14px 0 8px;font-size:20px;text-align:center}.calhead button{min-width:44px;font-size:22px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.week button{display:flex;flex-direction:column;align-items:center;padding:6px 0;min-height:64px;border-radius:14px;gap:2px}.week button b{font-size:19px}.week button small{font-size:11px;color:var(--mute)}.week button.sel{background:var(--cu);border-color:var(--cu);color:#fff}.week button.sel small{color:#fbe3d4}.week button.today:not(.sel){border-color:var(--cu)}.dots{height:6px;display:flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--cu)}.week button.sel .dots i{background:#fff}
+.ev{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--cu);border-radius:12px;padding:10px 12px;margin-bottom:8px}.ev .tm{font-weight:700;line-height:1.2}.ev .tm small{display:block;color:var(--mute);font-weight:500}.ev .t{font-weight:700}.ev .m{color:var(--mute);font-size:14px}
+.tapit{cursor:pointer}.tapit:active{background:var(--line)}#detail{position:fixed;inset:0;background:#0009;z-index:8;display:flex;align-items:flex-start;justify-content:center;padding:6vh 10px 0}#detail[hidden]{display:none}.dv{background:var(--bg);width:100%;max-width:760px;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:18px;padding:14px 16px calc(80px + env(safe-area-inset-bottom))}.dh{display:flex;justify-content:space-between;align-items:center;gap:10px}.dh h2{margin:0}.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 10px;margin:10px 0}.kv dt{color:var(--mute);font-size:14px}.kv dd{margin:0}
+#player{position:fixed;inset:0;background:#000d;z-index:9;display:grid;place-items:center;padding:16px}#player[hidden]{display:none}.pv{background:var(--card);border-radius:16px;padding:10px;max-width:560px;width:100%}#pimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#000;transition:opacity .25s}#pcap{margin:8px 2px;font-size:15px}
+.mb{height:8px;background:var(--line);border-radius:4px;margin-top:4px}.mb i{display:block;height:100%;border-radius:4px}
+@media(prefers-reduced-motion:no-preference){#mic.on{animation:p 1.2s infinite}@keyframes p{50%{box-shadow:0 0 0 16px #e2382a22}}}
+</style>
+</head>
+<body>
+<div id="scroll">
+<header><div class="wrap">
+<h1>Copperfield <span>Office</span></h1>
+<div class="sub" id="today">Your business in one place</div>
+</div></header>
+<div class="ask"><div class="wrap">
+<div class="row">
+<textarea id="ask" dir="auto" rows="3" placeholder="Farsi or English"></textarea>
+</div>
+<div class="btns" id="media">
+<button type="button" class="pri lb big" id="voicebtn">🎙 Voice</button><input type="file" id="voicein" accept="audio/*" capture hidden>
+<label class="pri lb big" for="videoin">🎥 Video</label><input type="file" id="videoin" accept="video/*" capture="environment" hidden>
+<label class="pri lb big" for="pics">📷 Photo</label><input type="file" id="pics" accept="image/*" multiple hidden>
+</div>
+<div class="btns"><button class="pri" id="go" style="flex:1">Send</button><button class="ghost" id="say">Read reply aloud</button></div>
+<div id="thumbs"></div>
+<div class="out" id="out"></div>
+</div></div>
+<div id="rec" hidden><div class="recin"><div class="rect">Listening… talk now</div><div id="rtime" class="n">0:00</div><div id="rbars"></div><button type="button" id="rstop">Stop and send</button><button type="button" id="rcancel">Cancel</button></div></div>
+<main><div class="wrap">
+<div id="setup" class="card setup"><span class="small">First time here? Tap the button and choose Allow on each box.</span> <button class="pri" id="allow">Allow access</button> <span class="small" id="setupmsg"></span></div>
+<div id="micnote" class="card small" style="display:none"></div>
+<div id="status"></div>
+
+<section id="home">
+<div id="vbox"><h2>Voice notes</h2><div class="list" id="vlist"></div></div>
+<div id="todaycal" style="display:none"><h2>Today on your calendar</h2><div class="list" id="todayev"></div></div>
+<h2>On site today</h2>
+<div class="list" id="crew"></div>
+<h2>Pay owed</h2>
+<div class="grid" id="owed"></div>
+<h2>Active jobs</h2>
+<div class="list" id="active"></div>
+<h2>Materials not bought yet</h2>
+<div class="list" id="openmat"></div>
+</section>
+
+<section id="cal">
+<div class="calhead"><button id="cprev" aria-label="Previous week">‹</button><h2 id="crange"></h2><button id="cnext" aria-label="Next week">›</button></div>
+<div class="week" id="cweek"></div>
+<h2 id="cdaytitle"></h2>
+<div class="list" id="cday"></div>
+<p class="small" id="cmsg"></p>
+</section>
+<section id="jobs">
+<h2>Jobs</h2>
+<div class="bar" id="jobf"><button data-f="active" class="on">Active</button><button data-f="all">All</button></div>
+<div id="joblist"></div>
+</section>
+
+<section id="time">
+<div class="calhead"><h2 style="text-align:start">Time sheet</h2><button class="pri" id="addshift">+ Add shift</button></div>
+<h2 style="font-size:18px">Pay owed</h2>
+<div class="grid" id="owed2"></div>
+<h2 style="font-size:18px" id="wkt">This week</h2>
+<div class="scroll"><table class="tb" id="wktable"></table></div>
+<h2 style="font-size:18px">Shifts</h2>
+<div class="bar" id="wf"></div>
+<div class="list" id="shifts"></div>
+</section>
+
+<section id="materials">
+<h2>Materials</h2>
+<div id="matlist"></div>
+</section>
+
+<section id="money">
+<h2>Money</h2>
+<div class="grid" id="moneytot"></div>
+<h2>By month</h2>
+<div class="list" id="months"></div>
+<h2>Latest money in and out</h2>
+<div class="list" id="tx"></div>
+<p class="small">From Copperfield | Finances 2026, Transactions tab. Income = rows marked Income. Costs = rows marked Cost, minus refunds (same as the sheet's Monthly summary). Moves between your own accounts, savings and other transfers are left out.</p>
+</section>
+<p class="small" id="fresh"></p>
+<button id="reload">Refresh from Sheets</button>
+<div style="height:24px"></div>
+</div></main>
+</div>
+
+<div id="player" hidden><div class="pv"><img id="pimg" alt=""><div id="pcap" dir="auto"></div><div class="btns"><button id="ppause">Pause</button><button id="pclose" class="pri">Close</button><span class="small" id="pcount"></span></div></div></div>
+<div id="detail" hidden><div class="dv"><div class="dh"><h2 id="dtitle"></h2><button id="dclose">Close</button></div><div id="dbody"></div></div></div>
+<div id="toast" hidden></div>
+<nav id="nav">
+<a href="#home" data-t="home"><i>🏠</i>Home</a>
+<a href="#cal" data-t="cal"><i>📅</i>Calendar</a>
+<a href="#jobs" data-t="jobs"><i>🧰</i>Jobs</a>
+<a href="#time" data-t="time"><i>⏱️</i>Timesheet</a>
+<a href="#materials" data-t="materials"><i>📦</i>Materials</a>
+<a href="#money" data-t="money"><i>💵</i>Money</a>
+</nav>
+
+<script>
+{
+const TS='TS',BJM='BJM',FIN='FIN',GS='Google Sheets';
+const WORKERS=['Armin','Ali','Sean','Pouyan'];
+const GD='Google Drive 0a499309',PHOTO_ROOT='PHOTO_ROOT',VOICE_DIR='VOICE_DIR';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mcp=null,sample=null,tts=null,dict=null,S={shifts:[],emp:[],jobs:[],mats:[],log:[],tx:[]},plan=null,lastReply='',wsel='all',jobF='active';
+
+const tz='America/Toronto';
+const todayISO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const fmtDate=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})};
+const serial=iso=>{const [y,m,d]=iso.split('-').map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+const frac=hm=>{const [h,m]=hm.split(':').map(Number);return (h*60+m)/1440};
+const h12=hm=>{let [h,m]=hm.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap};
+const money=s=>Number(String(s||'').replace(/[^0-9.-]/g,''))||0;
+const cad=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pd=s=>{const t=Date.parse(s);return isNaN(t)?0:t};
+
+async function get(id,range,fresh){
+  const r=await mcp.callTool(GS,'get_values',{spreadsheetId:id,range},fresh?{cache:{refresh:true}}:undefined);
+  let p=r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p={}}}
+  p=p?.content??p;return p?.values||[];
+}
+
+async function load(fresh){
+  $('status').textContent='Reading your sheets…';
+  try{
+    const [sh,emp,jobs,mats,log,vn,tx]=await Promise.all([
+      get(TS,'Shift Data!A2:I2100',fresh),get(TS,'Employees!A7:D10',fresh),
+      get(BJM,'Jobs!A2:G200',fresh),get(BJM,'Materials!A2:H2000',fresh),get(BJM,'Job Log!A2:F2000',fresh),get(BJM,'Voice Notes!A2:I2000',fresh),
+      get(FIN,'Transactions!A2:J1500',fresh)]);
+    S.shifts=sh.filter(r=>r[0]&&r[2]).map(r=>({date:r[0],worker:r[2],start:r[3]||'',end:r[4]||'',addr:r[5]||'',hours:r[6]||'',rate:r[7]||'',amt:r[8]||'',t:pd(r[0])}));
+    S.emp=emp.map(r=>({name:r[0],rate:r[1],owed:r[2],status:r[3]||''}));
+    S.jobs=jobs.filter(r=>r[0]).map(r=>({job:r[0],addr:r[1]||'',client:r[2]||'',partner:r[3]||'',status:r[4]||'',amount:r[5]||'',notes:r[6]||''}));
+    S.mats=mats.map((r,i)=>({row:i+2,raw:r,job:r[0],date:r[1]||'',said:r[2]||'',prod:r[3]||'',size:r[4]||'',qty:r[5]||'',bought:r[6]||'',notes:r[7]||''})).filter(m=>m.job);
+    S.log=log.filter(r=>r[1]).map(r=>({date:r[0]||'',job:r[1],note:r[2]||'',ids:((String(r[5]||'').match(/ids:\s*([\w,-]+)/)||[])[1]||'').split(',').filter(Boolean)}));
+    S.vn=vn.map((r,i)=>({row:i+2,at:r[0]||'',status:r[1]||'',kind:r[2]||'',job:r[3]||'',audio:r[4]||'',text:r[6]||'',kept:String(r[7]||'').split(',').map(x=>x.trim()).filter(Boolean)})).filter(v=>v.audio);
+    S.tx=tx.filter(r=>r[0]).map(r=>({date:String(r[0]),acct:r[1]||'',desc:r[2]||'',in:r[3]||'',out:r[4]||'',type:r[5]||'',cat:r[6]||'',who:r[7]||'',month:String(r[9]||String(r[0]).slice(0,7))}));
+    $('status').textContent='';$('setup').style.display='none';
+    loadCal();
+    $('fresh').textContent='Last read: '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    render();
+  }catch(e){
+    const c=e?.code;
+    $('setup').style.display='flex';
+    $('status').innerHTML='<span class="err">'+esc(c==='server_not_connected'||c==='needs_reauth'?'Google Sheets is not connected. Connect it in Claude Settings > Connectors, then tap Refresh.':c==='not_granted'||c==='approval_required'||c==='consent_required'?'Your data is not loaded yet: tap Allow access above and choose Allow.':'Could not read the sheets: '+(e?.message||c||e))+'</span>';
+  }
+}
+
+const isActive=j=>/^active/i.test(j.status);
+const REG=[];const tap=fn=>{REG.push(fn);return ' tapit" data-x="'+(REG.length-1)+'"'};
+function shiftLine(s){return '<div class="it'+tap(()=>shiftDetail(s))+'><div class="t"><bdi>'+esc(s.worker)+'</bdi> <span class="n">'+esc(s.start)+(s.end?' – '+esc(s.end):'')+'</span></div><div class="m"><bdi>'+esc(s.addr)+'</bdi> · <span class="n">'+esc(s.hours)+'h · '+esc(s.amt)+'</span></div></div>'}
+function owedCards(){return S.emp.map(e=>'<div class="card'+tap(()=>workerDetail(e))+'><div class="lbl"><bdi>'+esc(e.name)+'</bdi></div><div class="big n">'+esc(e.owed)+'</div><div class="small">'+esc(e.name==='Armin'?'Owner (draws tracked separately)':'Rate '+e.rate)+'</div></div>').join('')}
+function matItem(m){return '<div class="it'+tap(()=>matDetail(m))+'><div class="t"><bdi>'+esc(m.prod||m.said)+'</bdi> '+(/^no/i.test(m.bought)?'<span class="tag open">Not bought</span>':'<span class="tag">'+esc(m.bought)+'</span>')+'</div><div class="m"><bdi>'+esc([m.size,m.qty].filter(Boolean).join(' · '))+'</bdi> · <bdi>'+esc(m.job)+'</bdi></div></div>'}
+
+function render(){
+  REG.length=0;setTimeout(renderCal,0);
+  const t=todayISO(),tf=fmtDate(t);
+  $('today').textContent=new Date().toLocaleDateString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric'});
+  let day=S.shifts.filter(s=>s.date===tf),lbl='';
+  if(!day.length&&S.shifts.length){const mx=Math.max(...S.shifts.map(s=>s.t));day=S.shifts.filter(s=>s.t===mx);lbl='Nothing logged for today yet. Last day: '+day[0].date};
+  $('crew').innerHTML=(lbl?'<p class="small">'+esc(lbl)+'</p>':'')+(day.map(shiftLine).join('')||'<p class="small">Nothing logged.</p>');
+  const vs=S.vn.filter(v=>!/^used/i.test(v.status)).slice(-8).reverse();$('vbox').style.display=vs.length?'block':'none';
+  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(v.at)+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns"><button class="usev" data-r="'+v.row+'">Use this</button><button class="delv" data-r="'+v.row+'">Delete</button></div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
+  $('owed').innerHTML=owedCards();$('owed2').innerHTML=owedCards();
+  $('active').innerHTML=S.jobs.filter(isActive).map(j=>'<div class="it'+tap(()=>jobDetail(j))+'><div class="t"><bdi>'+esc(j.job)+'</bdi></div><div class="m"><bdi>'+esc(j.status)+'</bdi> · <bdi>'+esc(j.client)+'</bdi></div></div>').join('');
+  const open=S.mats.filter(m=>/^no/i.test(m.bought));
+  $('openmat').innerHTML=open.map(matItem).join('')||'<p class="small">Everything is bought.</p>';
+  // jobs
+  const js=jobF==='active'?S.jobs.filter(isActive):S.jobs;
+  $('joblist').innerHTML=js.map(j=>{const lg=S.log.filter(l=>l.job===j.job),ms=S.mats.filter(m=>m.job===j.job);return '<details><summary><bdi>'+esc(j.job)+'</bdi> <span class="tag">'+esc(j.status)+'</span></summary><div class="m small"><bdi>'+esc(j.addr)+'</bdi></div><div class="small">Client: <bdi>'+esc(j.client)+'</bdi>'+(j.partner?' · Partner: <bdi>'+esc(j.partner)+'</bdi>':'')+(j.amount?' · Contract: <span class="n">$'+esc(Number(j.amount).toLocaleString('en-US'))+'</span>':'')+'</div><div class="small"><bdi>'+esc(j.notes)+'</bdi></div>'+(lg.length?'<p><b>Notes</b></p>'+lg.map((l,i)=>'<div class="small"><span class="n">'+esc(l.date)+'</span> · <bdi>'+esc(l.note)+'</bdi>'+(l.ids.length?' <button class="play" data-j="'+esc(j.job)+'" data-i="'+i+'">▶ Play ('+l.ids.length+')</button>':'')+'</div>').join(''):'')+(ms.length?'<p><b>Materials</b></p>'+ms.map(matItem).join(''):'')+'</details>'}).join('');
+  // time
+  {const ws=weekStart(todayISO()),[y,m,d]=ws.split('-').map(Number),t0=new Date(y,m-1,d).getTime();
+   const rows=WORKERS.map(w=>{const x=S.shifts.filter(s=>s.worker===w&&s.t>=t0);return [w,x.length,x.reduce((a,s)=>a+(+s.hours||0),0),x.reduce((a,s)=>a+money(s.amt),0)]});
+   $('wkt').textContent='This week (from '+new Date(t0).toLocaleDateString('en-US',{month:'short',day:'numeric'})+')';
+   $('wktable').innerHTML='<thead><tr><th>Who</th><th>Days</th><th>Hours</th><th>Earned</th></tr></thead><tbody>'+rows.map(r=>'<tr class="tapit" data-x="'+(REG.push(()=>workerDetail(S.emp.find(e=>e.name===r[0])||{name:r[0],rate:'',owed:'',status:''}))-1)+'"><td>'+esc(r[0])+'</td><td class="n">'+r[1]+'</td><td class="n">'+r[2].toFixed(2)+'</td><td class="n">'+cad(r[3])+'</td></tr>').join('')+'</tbody>';}
+  $('wf').innerHTML=['all',...WORKERS].map(w=>'<button data-w="'+w+'" class="'+(w===wsel?'on':'')+'">'+(w==='all'?'All':w)+'</button>').join('');
+  const sh=S.shifts.filter(s=>wsel==='all'||s.worker===wsel).sort((a,b)=>b.t-a.t).slice(0,40);
+  let lastD='';$('shifts').innerHTML=sh.map(s=>{const h=s.date!==lastD?'<p class="small n">'+esc(s.date)+'</p>':'';lastD=s.date;return h+shiftLine(s)}).join('');
+  // materials
+  const byJob={};S.mats.forEach(m=>(byJob[m.job]=byJob[m.job]||[]).push(m));
+  $('matlist').innerHTML=Object.entries(byJob).map(([j,ms])=>'<details open><summary><bdi>'+esc(j)+'</bdi> <span class="small n">('+ms.length+')</span></summary>'+ms.map(matItem).join('')+'</details>').join('')||'<p class="small">No materials yet.</p>';
+  // money
+  const mo=t.slice(0,7),yr=t.slice(0,4),agg={};
+  S.tx.forEach(x=>{const k=x.month;if(!/^\d{4}-\d\d$/.test(k))return;const g=agg[k]=agg[k]||{inc:0,cost:0};if(/^income$/i.test(x.type))g.inc+=money(x.in);if(/^cost$/i.test(x.type))g.cost+=money(x.out);if(/^refund$/i.test(x.type))g.cost-=money(x.in)});
+  const sum=f=>Object.entries(agg).filter(([k])=>f(k)).reduce((a,[,g])=>({inc:a.inc+g.inc,cost:a.cost+g.cost}),{inc:0,cost:0});
+  const m=sum(k=>k===mo),y=sum(k=>k.startsWith(yr));
+  const lastM=Object.keys(agg).sort().pop()||mo;
+  const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div>'+(sub?'<div class="small">'+sub+'</div>':'')+'</div>';
+  $('moneytot').innerHTML=card('Income this month',m.inc,mo)+card('Costs this month',m.cost,mo)+card('Income '+yr,y.inc,'Jan to now')+card('Costs '+yr,y.cost,'Jan to now')+card('Net '+yr,y.inc-y.cost,'income minus costs')+(lastM!==mo?'<div class="card small">Last month with data in the sheet: <span class="n">'+esc(lastM)+'</span></div>':'');
+  const ks=Object.keys(agg).sort().reverse().slice(0,13),mx=Math.max(1,...ks.map(k=>Math.max(agg[k].inc,agg[k].cost)));
+  $('months').innerHTML=ks.map(k=>{const g=agg[k];return '<div class="it"><div class="t n">'+esc(k)+' <span class="small">net '+cad(g.inc-g.cost)+'</span></div><div class="mb"><i style="width:'+(g.inc/mx*100).toFixed(1)+'%;background:var(--ok)"></i></div><div class="small n">In '+cad(g.inc)+'</div><div class="mb"><i style="width:'+(g.cost/mx*100).toFixed(1)+'%;background:var(--cu)"></i></div><div class="small n">Out '+cad(g.cost)+'</div></div>'}).join('');
+  $('tx').innerHTML=S.tx.filter(x=>/^(income|cost)$/i.test(x.type)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25).map(x=>'<div class="it"><div class="t n">'+(x.in?'<span style="color:var(--ok)">+'+esc(x.in)+'</span>':'<span>−'+esc(x.out)+'</span>')+'</div><div class="m"><span class="n">'+esc(x.date)+'</span> · <bdi>'+esc(x.cat||x.desc)+'</bdi> · <bdi>'+esc(x.who)+'</bdi></div></div>').join('');
+}
+
+function route(){scrollTo(0,0);const h=(location.hash||'#home').slice(1),id=['home','cal','jobs','time','materials','money'].includes(h)?h:'home';document.querySelectorAll('main section').forEach(s=>s.classList.toggle('show',s.id===id));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===id))}
+addEventListener('hashchange',route);route();
+$('wf').addEventListener('click',e=>{const w=e.target.dataset?.w;if(w){wsel=w;render()}});
+$('jobf').addEventListener('click',e=>{const f=e.target.dataset?.f;if(f){jobF=f;[...$('jobf').children].forEach(b=>b.classList.toggle('on',b.dataset.f===f));render()}});
+$('reload').addEventListener('click',()=>mcp&&load(true));
+
+// ---- assistant ----
+function context(){
+  const t=todayISO();
+  const sites=[...new Set(S.shifts.map(s=>s.addr))].slice(-40);
+  const recent=S.shifts.filter(s=>s.t>=Date.now()-8*864e5).map(s=>`${s.date} ${s.worker} ${s.start}-${s.end} ${s.addr} ${s.hours}h`);
+  return `Today (Toronto): ${t} (${fmtDate(t)}).
+Crew: Armin, Ali, Sean, Pouyan. Pay and money are not shared here; for pay questions, say to check the Timesheet tab.
+Partners (Hero Plumbing: Hassan, Mohammad, Amir; AMCO: Amir Malekzadeh) are not on the crew time sheet.
+Jobs (name | address | status | client): ${S.jobs.map(j=>`${j.job} | ${j.addr} | ${j.status} | ${j.client}`).join(' ;; ')}
+Job site addresses used in the time sheet (copy one exactly for shifts): ${sites.join(' ;; ')}
+Shifts in the last 8 days: ${recent.join(' ;; ')}
+Open material list (not bought): ${S.mats.filter(m=>/^no/i.test(m.bought)).map(m=>`${m.job}: ${m.prod} ${m.size} ${m.qty}`).join(' ;; ')}
+Known product names: "[ PIPE ] - PEX B - Straight" (1/2" bundle 25 pcs, 3/4" bundle 10 pcs, colors blue cold, red hot, white), "Lyncar-Pex Suspension Support Clamp" (= Mickey Mouse clamp). Voice typing may turn 1/2 into "7 inch".`;
+}
+const SYS=`You are the assistant inside Copperfield Office, the business app of Armin, owner of Copperfield Mechanical (plumbing, Toronto). He talks in Persian or English, often by voice. Turn what he says into actions for his Google Sheets, or answer questions from the data given.
+Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or null, "actions": [ ... ]}
+- table: when he asks something the data answers (pay owed, who worked where, materials for a job, money), put the answer as a small table: at most 4 short columns, at most 12 rows, values copied exactly from the data. Otherwise null.
+- reply: ONE short line (under 15 words), friendly, in the language he used: Farsi if he wrote or spoke Farsi (Persian script or Finglish), English if he used English. He often mixes Farsi with English words for jobs and materials; read both. Everything written to the sheets (addresses, job names, product, size, qty, note) must be in English, except "said", which keeps his own words. If you add actions, the reply just says what you understood; the app shows the rows and the Confirm button itself. If something needed is missing (date, times, job, worker), ask for it in reply and return no action for that part.
+- Action types:
+  {"type":"shift","worker":"Armin|Ali|Sean|Pouyan","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","address":"exact address from the list"}  (24h times; one action per worker; "the crew/bachehaye khodam" means Armin, Ali, Sean, Pouyan only if he says so; never guess times)
+  {"type":"material","job":"exact job name","said":"his words","product":"product name if known else empty","size":"","qty":""}
+  {"type":"note","job":"exact job name","note":"short note in English","said":"his words","photos":[numbers of the attached photos to save with this note, 1-based; only the ones that show what he talked about; [] if none]}
+- He speaks Farsi a lot, often through iPhone dictation, so job names, streets and English words come out in Persian script or misspelled. Match them to the closest job or address by sound, e.g. لنزدان/لنزداون = 710 Lansdowne, برادویو/برادوی = 898 Broadview, گینزبرو = 149 Gainsborough, لادر/لاودر = 477 Lauder, کینگستون = CFB Kingston, بنف = 134 Banff, ایتون = 114 Eaton, برچوود = 1613 Birchwood, ونرایت = 33 Wainwright, گرندویو = 79 Grandview. Names: آرمین/من = Armin (he is Armin, so "I/me/من" = Armin), علی = Ali, سین/شان = Sean, پویان = Pouyan. Persian digits (۰-۹) and words like "نه تا پنج" = 9 to 5; work hours are daytime, so "۵" as an end time means 17:00. "پکس" = PEX, "میکی موس" = Mickey Mouse clamp, "باندل/بسته" = bundle.
+- If you understand most of it, propose the actions and ask only about the missing part. Do not refuse because it is in Farsi.
+- Never invent numbers. Use today's date when he says today; yesterday = today minus 1.
+- For questions (who is owed what, who worked where), answer in reply from the data and return no actions.`;
+
+function describe(a){
+  const jobShort=x=>String(x||'').replace(/,? (Toronto|Markham|Richmond Hill|Mississauga|Kingston|North York),? ON.*$/,'').replace(/ Avenue/,' Ave');
+  if(a.type==='shift')return {title:a.worker+' · hours',line:`${fmtDate(a.date)} · ${h12(a.start)}–${h12(a.end)}`,sub:jobShort(a.address)};
+  if(a.type==='material')return {title:'Material · '+a.job,line:[a.product||a.said,a.size].filter(Boolean).join(' · '),sub:a.qty?'Qty: '+a.qty:''};
+  if(a.type==='note'){const p=pics(a);return {title:'Job note · '+a.job,line:a.note,sub:p.length?p.length+' photo(s) will be saved to Drive':'',p}}
+  return {title:'Unknown item',line:'',sub:''};
+}
+function pics(a){return [...new Set((Array.isArray(a.photos)?a.photos:[]).map(Number).filter(n=>n>=1&&n<=imgs.length))].map(n=>imgs[n-1])}
+function check(a,all){
+  const w=[];
+  if(a.type==='shift'){
+    if(!WORKERS.includes(a.worker))return 'The app only logs Armin, Ali, Sean and Pouyan for now. Tell Claude in chat for partner hours.';
+    if(!/^\d{4}-\d\d-\d\d$/.test(a.date||'')||!/^\d\d?:\d\d$/.test(a.start||'')||!/^\d\d?:\d\d$/.test(a.end||''))return 'Date or times are missing.';
+    if(frac(a.end)<=frac(a.start))return 'End time is before start time.';
+    if(!a.address)return 'Job site address is missing.';
+    if(a.worker==='Ali'){
+      const armin=all.some(b=>b.type==='shift'&&b.worker==='Armin'&&b.date===a.date)||S.shifts.some(s=>s.worker==='Armin'&&s.date===fmtDate(a.date));
+      return armin?'SKIP:Ali\'s hours come from Armin\'s row automatically, so no separate row.':'An Ali-only shift (without Armin) can\'t be saved from here yet. Tell Claude in chat.';
+    }
+    if(S.shifts.some(s=>s.worker===a.worker&&s.date===fmtDate(a.date)))w.push('WARN:This person already has a shift on this day. Make sure it is not a double entry.');
+  }
+  if((a.type==='material'||a.type==='note')&&!S.jobs.some(j=>j.job===a.job))return 'This job is not in your Jobs list.';
+  return w[0]||'';
+}
+
+function showPlan(res,text){
+  const out=$('out');out.style.display='block';
+  lastReply=res.reply||'';$('say').style.display=tts&&lastReply?'inline-block':'none';
+  const acts=(Array.isArray(res.actions)?res.actions:[]).map(a=>{const c=check(a,res.actions);return {a,c}});
+  plan={acts,text};
+  const ok=acts.filter(x=>!x.c||x.c.startsWith('WARN:'));
+  const tb=res.table&&Array.isArray(res.table.rows)&&res.table.rows.length?'<div class="scroll"><table class="tb"><thead><tr>'+(res.table.columns||[]).slice(0,4).map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+res.table.rows.slice(0,12).map(r=>'<tr>'+(Array.isArray(r)?r:[r]).slice(0,4).map(c=>'<td dir="auto">'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
+  out.innerHTML='<p dir="auto" class="rep">'+esc(lastReply)+'</p>'+tb+acts.map(({a,c})=>{const d=describe(a);const bad=c&&!c.startsWith('WARN:')&&!c.startsWith('SKIP:');const skip=c&&c.startsWith('SKIP:');return '<div class="act'+(bad?' bad':'')+(skip?' skip':'')+'"><b>'+esc(d.title)+'</b>'+(d.line?'<div dir="auto">'+esc(d.line)+'</div>':'')+(d.sub?'<div class="k">'+esc(d.sub)+'</div>':'')+(d.p&&d.p.length?'<div class="th2">'+d.p.map(b=>'<img alt="" src="'+URL.createObjectURL(b)+'">').join('')+'</div>':'')+(c?'<div class="w">'+esc(c.replace(/^(WARN|SKIP):/,''))+'</div>':'')+'</div>'}).join('')+(ok.length?'<div class="btns"><button class="pri" id="ok">Confirm ('+ok.length+')</button><button id="no">Cancel</button></div>':'');
+}
+
+async function ask(){
+  const text=$('ask').value.trim()||(imgs.length?'Make a job log note from these photos.':'');if(!text)return;
+  if(!sample&&window.claude?.use){try{sample=await window.claude.use('sample')}catch(e){}}
+  if(!sample){$('out').style.display='block';$('out').textContent='The assistant is not available right now.';return}
+  const out=$('out');out.style.display='block';out.textContent='Thinking… (heard: '+text.slice(0,160)+')';$('go').disabled=true;
+  try{
+    let opts={modelTier:'default',cache:false},extra='';
+    if(imgs.length){let ok=false;try{ok=!!(await sample.limits()).images}catch(e){}if(ok){opts.images=imgs;extra='\n\n'+imgs.length+' job-site photo(s) are attached (frames from a video if several look alike). Look at them: if he wants a job log, write one note action describing in plain English the work you can see (what was installed or done, progress, problems), together with what he said. Do not guess things you cannot see.'}else extra='\n\n(He attached photos but this view cannot send images.)'}
+    const r=await sample([{role:'user',content:SYS+'\n\nDATA:\n'+context()+extra+'\n\n'+(window.CF.name||'ARMIN').toUpperCase()+' SAYS:\n'+text}],opts);
+    const raw=String(r?.text||'');let res=null;
+    try{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)res=JSON.parse(raw.slice(a,b+1))}catch(e){}
+    if(!res)res={reply:raw||'(Claude sent an empty answer. Try again.)',actions:[]};
+    showPlan(res,text);
+  }catch(e){
+    const c=e?.code||'';
+    out.textContent=c==='rate_limited'?'Claude error: too many requests right now. Try again in a minute.':c==='not_granted'||c==='consent_required'?'Claude error: not allowed yet. Scroll up, tap Allow access, and choose Allow for Claude.':'Claude error'+(c?' ('+c+')':'')+': '+(e?.message||String(e));
+  }
+  finally{$('go').disabled=false}
+}
+
+let imgs=[];
+function loadImg(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src})}
+function toBlob(src,w,h){const k=Math.min(1,1024/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',0.8))}
+async function shrink(f){const u=URL.createObjectURL(f);try{const i=await loadImg(u);return await toBlob(i,i.naturalWidth,i.naturalHeight)}finally{URL.revokeObjectURL(u)}}
+async function frames(f){
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(f);v.src=u;
+  try{await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j;v.load()});
+    const d=v.duration||0,step=Math.max(0.8,d/12),out=[];
+    for(let t=Math.min(0.5,d/2);t<d&&out.length<12;t+=step){v.currentTime=t;await new Promise(r=>{v.onseeked=r;setTimeout(r,3000)});out.push(await toBlob(v,v.videoWidth||640,v.videoHeight||480))}
+    return out.filter(Boolean)}finally{URL.revokeObjectURL(u)}
+}
+function showThumbs(){$('thumbs').innerHTML=imgs.map(b=>'<img alt="" src="'+URL.createObjectURL(b)+'">').join('')+(imgs.length?'<span class="small">'+imgs.length+' photo(s) will go with your message</span> <button class="play ghost" data-local="1">▶ Play</button>':'')}
+$('pics').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';$('thumbs').innerHTML='<span class="small">Preparing photos…</span>';
+  for(const f of fs){try{if(f.type.startsWith('video/')){lastVideo=f;imgs.push(...await frames(f))}else imgs.push(await shrink(f))}catch(err){}}
+  imgs=imgs.filter(Boolean).slice(0,12);showThumbs();
+  if(lastVideo&&fs.some(f=>f.type.startsWith('video/'))){$('thumbs').insertAdjacentHTML('beforeend',' <button class="sendvid ghost">Send video for job log (sound + pictures)</button>')}
+});
+let driveOK=false;
+async function driveServer(){
+  if(driveOK)return;
+  const l=await mcp.listTools();const sv=(l.servers||[]).find(x=>x.server===GD);
+  if(!sv||!sv.tools?.some(x=>x.name==='create_file'))throw {message:'The Copperfield Google Drive is not connected or not allowed yet. Choose Allow when asked.'};
+  const d=t=>t?.description||'';const t=sv.tools.find(x=>x.name==='create_file');
+  if(/account address:/i.test(d(t))&&!/copperfieldmechanical/i.test(d(t)))throw {message:'That Google Drive is a different account, so nothing was saved.'};
+  // final check: the Copperfield photos folder must be visible in this Drive
+  const f=pl(await mcp.callTool(GD,'search_files',{query:"title = 'Copperfield Office - Job Photos' and mimeType = 'application/vnd.google-apps.folder'",excludeContentSnippets:true,pageSize:5},{cache:false}));
+  if(!(f?.files||[]).some(x=>x.id===PHOTO_ROOT))throw {message:'Could not find the Copperfield photos folder in this Google Drive, so nothing was saved.'};
+  driveOK=true;
+}
+const b64=blob=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(blob)});
+const pl=r=>{let p=r?.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}return p?.content??p};
+async function jobFolder(job){
+  const q=`parentId = '${PHOTO_ROOT}' and title = '${job.replace(/\\/g,'').replace(/'/g,"\\'")}' and mimeType = 'application/vnd.google-apps.folder'`;
+  const f=pl(await mcp.callTool(GD,'search_files',{query:q,excludeContentSnippets:true,pageSize:5},{cache:false}));
+  const hit=(f?.files||f?.items||[])[0];if(hit?.id)return hit;
+  return pl(await mcp.callTool(GD,'create_file',{title:job,contentMimeType:'application/vnd.google-apps.folder',parentId:PHOTO_ROOT}));
+}
+async function savePhotos(job,list){
+  await driveServer();const folder=await jobFolder(job);if(!folder?.id)throw {message:'Could not make the job folder in Drive.'};
+  const stamp=todayISO();let n=0;const ids=[];
+  for(const b of list){n++;const f=pl(await mcp.callTool(GD,'create_file',{title:`${stamp} ${job} ${n}.jpg`,parentId:folder.id,base64Content:await b64(b),contentMimeType:'image/jpeg',disableConversionToGoogleType:true}));if(f?.id)ids.push(f.id)}
+  return (folder.viewUrl||('https://drive.google.com/drive/folders/'+folder.id))+(ids.length?' | ids: '+ids.join(','):'');
+}
+let ptimer=null,pidx=0,pframes=[];
+function play(urls,caption){
+  if(!urls.length)return;pframes=urls;pidx=0;$('pcap').textContent=caption||'';$('player').hidden=false;$('ppause').textContent='Pause';
+  const show=()=>{$('pimg').src=pframes[pidx];$('pcount').textContent=(pidx+1)+' / '+pframes.length;pidx=(pidx+1)%pframes.length};
+  clearInterval(ptimer);show();ptimer=setInterval(show,500);
+}
+$('ppause').addEventListener('click',()=>{if(ptimer){clearInterval(ptimer);ptimer=null;$('ppause').textContent='Play'}else{ptimer=setInterval(()=>{$('pimg').src=pframes[pidx];$('pcount').textContent=(pidx+1)+' / '+pframes.length;pidx=(pidx+1)%pframes.length},500);$('ppause').textContent='Pause'}});
+$('pclose').addEventListener('click',()=>{clearInterval(ptimer);ptimer=null;$('player').hidden=true});
+function findB64(p){if(typeof p==='string')return p.length>200?p:'';if(p&&typeof p==='object'){for(const k of ['content','data','base64Content','base64','blob'])if(typeof p[k]==='string'&&p[k].length>200)return p[k];for(const v of Object.values(p)){const r=findB64(v);if(r)return r}}return ''}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest?.('.play');if(!b)return;
+  if(b.dataset.local){play(imgs.map(x=>URL.createObjectURL(x)),$('ask').value);return}
+  const l=S.log.filter(x=>x.job===b.dataset.j)[+b.dataset.i];if(!l)return;
+  const old=b.textContent;b.disabled=true;b.textContent='Loading…';const urls=[];
+  try{for(const id of l.ids){const r=await mcp.callTool(GD,'download_file_content',{fileId:id});const s64=findB64(r?.payload)||findB64(r?.structuredContent);if(s64){const bin=atob(s64.replace(/^data:[^,]*,/,''));const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);urls.push(URL.createObjectURL(new Blob([u8],{type:'image/jpeg'})))}}
+    if(urls.length)play(urls,l.note);else b.textContent='Could not load photos';}
+  catch(err){b.textContent='Could not load: '+(err?.code||err?.message||'')}
+  finally{b.disabled=false;if(urls.length)b.textContent=old}
+});
+async function toWav(file){
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const buf=await file.arrayBuffer();
+  const ab=await new Promise((r,j)=>{const p=ac.decodeAudioData(buf,r,j);if(p&&p.then)p.then(r,j)});try{ac.close()}catch(e){}
+  const dur=Math.min(ab.duration,480),len=Math.ceil(dur*16000),oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,16000);
+  const src=oc.createBufferSource();src.buffer=ab;src.connect(oc.destination);src.start();const out=await oc.startRendering();const d=out.getChannelData(0);
+  const w=new ArrayBuffer(44+d.length*2),v=new DataView(w),str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  str(0,'RIFF');v.setUint32(4,36+d.length*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  return {blob:new Blob([w],{type:'audio/wav'}),dur};
+}
+async function framesTimed(f,maxN){
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(f);v.src=u;
+  try{await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j;v.load()});const d=v.duration||0,step=Math.max(1,d/maxN),out=[];
+    for(let t=0;t<d&&out.length<maxN;t+=step){v.currentTime=Math.min(t+0.1,d-0.05);await new Promise(r=>{v.onseeked=r;setTimeout(r,3000)});const k=Math.min(1,640/Math.max(v.videoWidth||640,v.videoHeight||480)),c=document.createElement('canvas');c.width=Math.round((v.videoWidth||640)*k);c.height=Math.round((v.videoHeight||480)*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.6));if(b)out.push({t:Math.round(t),b})}
+    return out}finally{URL.revokeObjectURL(u)}
+}
+let fileArgsOK=false,vRunning=false,memJobs={};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// try a step a few times before giving up (phone connections drop often)
+async function tryN(fn,n=4){let e;for(let i=0;i<n;i++){try{return await fn(i)}catch(x){e=x;if(/not_granted|denied|consent|approval|not_connected|reauth/i.test(String(x?.code||'')))break;if(i<n-1)await wait([1500,4000,8000][i]||8000)}}throw e}
+const qs=s=>String(s).replace(/\\/g,'').replace(/'/g,"\\'");
+async function findVoiceFile(title){try{const f=pl(await mcp.callTool(GD,'search_files',{query:`parentId = '${VOICE_DIR}' and title = '${qs(title)}'`,excludeContentSnippets:true,pageSize:3},{cache:false}));return (f?.files||f?.items||[])[0]?.id||null}catch(e){return null}}
+// save one file in the Voice notes folder; when an answer fails, look for the file before sending it again
+async function putFile(title,blob,type){
+  return tryN(async i=>{
+    if(i>0){const id=await findVoiceFile(title);if(id)return id}
+    const big=blob.size>700000&&fileArgsOK;
+    const f=pl(await mcp.callTool(GD,'create_file',{title,parentId:VOICE_DIR,base64Content:big?{$file:{data:blob,name:title.replace(/[^\w.-]+/g,'_'),type}}:await b64(blob),contentMimeType:type,disableConversionToGoogleType:true}));
+    if(!f?.id)throw {message:'Drive did not return the file.'};return f.id});
+}
+async function upload(title,blob,type){return {id:await putFile(title,blob,type)}}
+// unfinished recordings are kept on the phone until they are saved
+const VDB={db:null,
+  async open(){if(this.db)return this.db;this.db=await new Promise((r,j)=>{const q=indexedDB.open('cf-office',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});return this.db},
+  async tx(mode,fn){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('rec',mode),q=fn(t.objectStore('rec'));t.oncomplete=()=>r(q?.result);t.onerror=()=>j(t.error);t.onabort=()=>j(t.error)})},
+  async put(x){memJobs[x.id]=x;try{await this.tx('readwrite',s=>s.put(x));return true}catch(e){return false}},
+  async del(id){delete memJobs[id];try{await this.tx('readwrite',s=>s.delete(id))}catch(e){}},
+  async all(){let a=[];try{a=await this.tx('readonly',s=>s.getAll())||[]}catch(e){}const ids=new Set(a.map(x=>x.id));return a.concat(Object.values(memJobs).filter(x=>!ids.has(x.id)))}};
+const vStamp=()=>new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(/[, :]+/g,'-');
+async function sendVoice(file,kind,raw){
+  const out=$('out');out.style.display='block';
+  if(vRunning){out.innerHTML='<p class="rep">Still sending the last recording. Wait until it says Saved ✓.</p>';return}
+  let blob=null,dur=0,ext='wav',type='audio/wav';
+  out.textContent='Getting the sound from your recording…';
+  if(!raw)try{const w=await toWav(file);blob=w.blob;dur=w.dur}catch(e){blob=null}
+  if(!blob){blob=file;type=file.type||'video/quicktime';ext=(String(file.name||'').split('.').pop()||'mov').toLowerCase()}
+  if(blob.size>28e6){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about 1 minute.</p>';return}
+  const j={id:vStamp(),kind,at:new Date().toLocaleString('en-CA',{timeZone:tz,hour12:false}).replace(',',''),blob,ext,type,dur,video:kind==='video'?file:null,parts:[],audioRef:'',rowAdded:false,created:Date.now()};
+  j.kept=await VDB.put(j);
+  return runJob(j);
+}
+async function runJob(j){
+  const out=$('out');out.style.display='block';vRunning=true;let step='start',lock=null;
+  try{lock=await navigator.wakeLock?.request?.('screen')}catch(e){}
+  const say=t=>{out.innerHTML='<p class="rep">'+esc(t)+'</p><p class="small">Keep this screen open until it says Saved ✓.</p>'};
+  try{
+    if(!mcp)throw {message:'Google Sheets/Drive are not connected yet. Tap Allow access first.'};
+    step='checking Drive';say('Checking Google Drive…');
+    await tryN(async()=>{const l=await mcp.listTools();fileArgsOK=!!l.fileArgs;await driveServer()},3);
+    if(j.blob.size>16e6&&!fileArgsOK&&j.blob.size/700000>40)throw {message:'This recording is too big for the phone to send. Keep it under about 1 minute.'};
+    step='sending the recording';
+    if(!j.audioRef){
+      const base=j.id+' '+j.kind+'.'+j.ext;
+      if(j.blob.size<=700000||fileArgsOK){say('Sending the recording'+(j.dur?' ('+Math.round(j.dur)+' s)':'')+'…');j.audioRef=await putFile(base,j.blob,j.type)}
+      else{const CH=700000,n=Math.ceil(j.blob.size/CH);
+        for(let i=j.parts.length;i<n;i++){say('Sending the recording: part '+(i+1)+' of '+n+'…');
+          j.parts.push(await putFile(base+'.part'+String(i+1).padStart(2,'0')+'of'+String(n).padStart(2,'0'),j.blob.slice(i*CH,(i+1)*CH),'application/octet-stream'));await VDB.put(j)}
+        j.audioRef='parts:'+j.parts.join(',')}
+      await VDB.put(j);
+    }
+    step='adding the row';
+    const rowOf=async()=>{const e=await get(BJM,'Voice Notes!E2:E2000',true);const i=e.findIndex(r=>r[0]===j.audioRef);return i<0?0:i+2};
+    if(!j.rowAdded){say('Adding it to your Voice notes…');
+      const row=[j.at,'pending',j.kind,'',j.audioRef,'','','','From Copperfield Office app'+(j.ext!=='wav'?' (original recording)':'')+(j.kind==='video'?'; pictures coming':'')];
+      await tryN(async i=>{if(i>0){await wait(1500);if(await rowOf().catch(()=>0))return}
+        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Voice Notes!A1',values:[row]})});
+      j.rowAdded=true;await VDB.put(j);
+    }
+    // the recording and its row are safe now
+    let pics='';
+    if(j.video){step='adding pictures';
+      try{out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="picmsg">Adding pictures…</p>';
+        const fs=await framesTimed(j.video,30),ids=[];let done=0;
+        const one=async x=>{try{const id=await putFile(j.id+' f'+String(x.t).padStart(3,'0')+'.jpg',x.b,'image/jpeg');ids.push([x.t,id])}catch(e){}done++;const m=$('picmsg');if(m)m.textContent='Adding pictures '+done+' / '+fs.length+'… (the video is already saved)'};
+        for(let i=0;i<fs.length;i+=4)await Promise.all(fs.slice(i,i+4).map(one));
+        ids.sort((a,b)=>a[0]-b[0]);
+        if(ids.length){const r=await tryN(rowOf,3);if(r)await tryN(()=>mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!F'+r,values:[[ids.map(x=>x[0]+':'+x[1]).join(',')]]}),3)}
+        pics=ids.length<fs.length?' Some pictures could not be added.':''}
+      catch(e){pics=' The pictures could not be added, but the sound is saved.'}
+    }
+    await VDB.del(j.id);
+    out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">Turning it into text…'+esc(pics)+'</p>';
+    load(true);
+    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');m.textContent=r.text||'Saved. The text will come a bit later.';if(r.status&&/Job Log/.test(r.status))m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
+  }catch(e){
+    const kept=j.kept||memJobs[j.id];
+    out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
+  }finally{vRunning=false;try{lock?.release?.()}catch(e){}}
+}
+// on open: offer to finish recordings that did not get saved
+async function pendingRecs(){
+  const a=(await VDB.all()).filter(x=>x&&x.blob);if(!a.length||vRunning)return;
+  const out=$('out');out.style.display='block';
+  out.innerHTML='<p class="rep">'+a.length+' recording'+(a.length>1?'s are':' is')+' not saved yet</p>'+a.map(x=>'<div class="it"><div class="t">'+esc(x.kind==='video'?'Video':'Voice')+' <span class="small n">'+esc(x.at)+'</span></div><div class="btns"><button class="pri retryv" data-id="'+esc(x.id)+'">Send now</button><button class="dropv" data-id="'+esc(x.id)+'">Delete</button></div></div>').join('');
+}
+document.addEventListener('click',async e=>{
+  const r=e.target.closest?.('.retryv');if(r){if(vRunning)return;const x=(await VDB.all()).find(y=>y.id===r.dataset.id);if(x)runJob(x);else $('out').innerHTML='<p class="rep err">That recording is no longer on this phone. Record it again.</p>';return}
+  const d=e.target.closest?.('.dropv');if(d){await VDB.del(d.dataset.id);toast('Deleted');pendingRecs().then(()=>{if(!(Object.keys(memJobs).length))$('out').style.display='none'});}
+});
+
+// Voice: record sound only, right on this screen (no camera)
+let recS=null,meterRAF=0,meterAC=null;
+function micBlocked(why){const out=$('out');out.style.display='block';
+  out.innerHTML='<p class="rep err">The microphone could not start here</p><p class="small">'+esc(why==='NotAllowedError'?'The microphone was not allowed. If your phone asked, tap Allow next time.':'This screen was not given the microphone ('+why+').')+'</p><div class="btns"><label class="pri lb" for="voicein">Record with the camera instead</label></div>'}
+function startMeter(stream){const b=$('rbars');b.innerHTML='<i></i>'.repeat(24);const bars=[...b.children];const t0=Date.now();
+  try{meterAC=new (window.AudioContext||window.webkitAudioContext)();meterAC.resume?.();const an=meterAC.createAnalyser();an.fftSize=64;meterAC.createMediaStreamSource(stream).connect(an);var d=new Uint8Array(an.frequencyBinCount)}catch(e){var an=null}
+  const tick=()=>{const sec=Math.floor((Date.now()-t0)/1000);$('rtime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    if(an){an.getByteFrequencyData(d);bars.forEach((x,i)=>{x.style.height=Math.max(8,Math.min(120,(d[i%d.length]||0)/2))+'px'})}
+    if(sec>=180&&recS)recS.mr.stop();meterRAF=requestAnimationFrame(tick)};tick()}
+function stopMeter(){cancelAnimationFrame(meterRAF);try{meterAC?.close()}catch(e){}meterAC=null}
+$('voicebtn').addEventListener('click',async()=>{
+  if(recS)return;const md=navigator.mediaDevices;
+  if(!md?.getUserMedia||!window.MediaRecorder){micBlocked(!md?.getUserMedia?'no microphone access':'no recorder');return}
+  let stream;try{stream=await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){micBlocked(e?.name||String(e));return}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/aac'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+  let mr;try{mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined)}catch(e){stream.getTracks().forEach(t=>t.stop());micBlocked('recorder: '+(e?.name||e));return}
+  const s={stream,mr,chunks:[],cancel:false};recS=s;
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)s.chunks.push(e.data)};
+  mr.onstop=()=>{recS=null;stopMeter();s.stream.getTracks().forEach(t=>t.stop());$('rec').hidden=true;if(s.cancel)return;
+    const type=String(mr.mimeType||mt||'audio/mp4').split(';')[0];const blob=new Blob(s.chunks,{type});
+    if(blob.size<1500){toast('Too short, try again');return}
+    const ext=/webm/.test(type)?'webm':/aac/.test(type)?'aac':'m4a';
+    sendVoice(new File([blob],'voice.'+ext,{type}),'voice',true)};
+  mr.start(1000);$('rec').hidden=false;startMeter(stream);
+});
+$('rstop').addEventListener('click',()=>{if(recS&&recS.mr.state!=='inactive')recS.mr.stop()});
+$('rcancel').addEventListener('click',()=>{if(recS){recS.cancel=true;if(recS.mr.state!=='inactive')recS.mr.stop()}});
+$('voicein').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendVoice(f,f.type.startsWith('video/')?'video':'voice')});
+$('videoin').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendVoice(f,'video')});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest?.('.usev');if(b){$('detail').hidden=true;const v=S.vn.find(x=>x.row===+b.dataset.r);if(!v)return;$('ask').value=v.text;usingVoice=v.row;imgs=[];
+    if(v.kept.length){b.textContent='Loading pictures…';for(const id of v.kept){try{const r=await mcp.callTool(GD,'download_file_content',{fileId:id});const s64=findB64(r?.payload)||findB64(r?.structuredContent);if(s64){const bin=atob(s64.replace(/^data:[^,]*,/,''));const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);imgs.push(new Blob([u8],{type:'image/jpeg'}))}}catch(err){}}}
+    showThumbs();b.textContent='Loaded. Check the text, then tap Send';scrollTo({top:0,behavior:'smooth'});return}
+  const s2=e.target.closest?.('.sendvid');if(s2&&lastVideo){s2.disabled=true;sendVoice(lastVideo,'video')}
+});
+let usingVoice=0,lastVideo=null;
+function kv(pairs){return '<dl class="kv">'+pairs.filter(p=>p[1]!==''&&p[1]!=null).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd dir="auto">'+esc(v)+'</dd>').join('')+'</dl>'}
+function openD(title,html){$('dtitle').textContent=title;$('dbody').innerHTML=html;$('detail').hidden=false}
+$('dclose').addEventListener('click',()=>{$('detail').hidden=true});
+$('detail').addEventListener('click',e=>{if(e.target.id==='detail')$('detail').hidden=true});
+document.addEventListener('click',e=>{const t=e.target.closest?.('.tapit');if(!t||e.target.closest('button'))return;const f=REG[+t.dataset.x];if(f)f()});
+const siteKey=a=>String(a||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ').slice(0,2).join(' ');
+function shiftDetail(s){openD(s.worker+' · '+s.date,kv([['Date',s.date],['Worker',s.worker],['Start',s.start],['End',s.end],['Site',s.addr],['Hours',s.hours],['Rate',s.rate],['Earned',s.amt]]))}
+function workerDetail(e){const sh=S.shifts.filter(x=>x.worker===e.name).sort((a,b)=>b.t-a.t);const hrs=sh.reduce((a,x)=>a+(+x.hours||0),0);
+  openD(e.name,kv([['Rate',e.rate],['Owed now',e.owed],['Status',e.status],['Shifts logged',String(sh.length)],['Hours logged',hrs.toFixed(2)]])+'<h3>Latest shifts</h3><div class="list">'+sh.slice(0,25).map(x=>'<div class="it"><div class="t n">'+esc(x.date)+' · '+esc(x.start)+(x.end?' – '+esc(x.end):'')+'</div><div class="m"><bdi>'+esc(x.addr)+'</bdi> · <span class="n">'+esc(x.hours)+'h · '+esc(x.amt)+'</span></div></div>').join('')+'</div>')}
+let curMat=null,tt=null;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},1800)}
+function matDetail(m){curMat=m;openD(m.prod||m.said,kv([['Job',m.job],['Added',m.date],['What you said',m.said],['Product',m.prod],['Size',m.size],['Qty',m.qty],['Bought?',m.bought],['Notes',m.notes]])+'<div class="btns"><button class="pri" id="medit">Edit</button><button id="mdel">Delete</button></div><p class="small" id="mmsg"></p>')}
+function matForm(m){
+  const f=(id,l,v)=>'<label class="fl">'+l+'<input id="'+id+'" value="'+esc(v)+'" dir="auto"></label>';
+  const jobs=[...new Set([m.job,...S.jobs.map(j=>j.job)])];
+  openD('Edit material','<label class="fl">Job<select id="e_job">'+jobs.map(j=>'<option'+(j===m.job?' selected':'')+'>'+esc(j)+'</option>').join('')+'</select></label>'+f('e_prod','Product',m.prod)+f('e_size','Size',m.size)+f('e_qty','Qty',m.qty)+'<label class="fl">Bought?<select id="e_bought">'+['No','Yes','Partly'].concat(['No','Yes','Partly'].includes(m.bought)||!m.bought?[]:[m.bought]).map(o=>'<option'+(o===(m.bought||'No')?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>'+f('e_said','What you said',m.said)+f('e_notes','Notes',m.notes)+'<div class="btns"><button class="pri" id="msave">Save</button><button id="mcancel">Cancel</button></div><p class="small" id="mmsg"></p>');
+}
+async function sameRow(m){const v=(await get(BJM,'Materials!A'+m.row+':H'+m.row,true))[0]||[];return v[0]===m.raw[0]&&(v[2]||'')===(m.raw[2]||'')&&(v[3]||'')===(m.raw[3]||'')}
+document.addEventListener('click',async e=>{
+  const id=e.target.id,m=curMat;if(!m||!['medit','mdel','msave','mcancel','mdelyes','mdelno'].includes(id))return;
+  const msg=t=>{const p=$('mmsg');if(p)p.textContent=t};
+  if(id==='medit')return matForm(m);
+  if(id==='mcancel'||id==='mdelno')return matDetail(m);
+  if(id==='mdel'){e.target.parentElement.innerHTML='<span>Delete this item?</span> <button class="pri" id="mdelyes">Yes, delete</button><button id="mdelno">No</button>';return}
+  try{
+    e.target.disabled=true;msg('Saving…');
+    if(!(await sameRow(m))){msg('This row changed in the sheet. Tap Refresh and try again.');e.target.disabled=false;return}
+    if(id==='msave'){
+      const g=k=>$(k).value.trim();
+      await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!A'+m.row+':H'+m.row,values:[[g('e_job'),m.date,g('e_said'),g('e_prod'),g('e_size'),g('e_qty'),g('e_bought'),g('e_notes')]]});
+      $('detail').hidden=true;toast('Saved ✓');
+    }
+    if(id==='mdelyes'){
+      await mcp.callTool(GS,'update_spreadsheet',{spreadsheetId:BJM,requests:[{deleteDimension:{range:{sheetId:2086516044,dimension:'ROWS',startIndex:m.row-1,endIndex:m.row}}}]});
+      $('detail').hidden=true;toast('Deleted ✓');
+    }
+    curMat=null;load(true);
+  }catch(err){msg('Not saved: '+(err?.message||err?.code||err));e.target.disabled=false}
+});
+function jobDetail(j){const k=siteKey(j.addr||j.job),sh=S.shifts.filter(x=>siteKey(x.addr)===k).sort((a,b)=>b.t-a.t),ms=S.mats.filter(m=>m.job===j.job),lg=S.log.filter(l=>l.job===j.job);
+  const hrs=sh.reduce((a,x)=>a+(+x.hours||0),0),lab=sh.reduce((a,x)=>a+money(x.amt),0);
+  openD(j.job,kv([['Address',j.addr],['Client',j.client],['Partner',j.partner],['Status',j.status],['Contract',j.amount?'$'+Number(j.amount).toLocaleString('en-US'):''],['Notes',j.notes],['Crew hours',hrs?hrs.toFixed(1)+' h':''],['Crew labour',lab?cad(lab):'']])
+   +(lg.length?'<h3>Job log</h3><div class="list">'+lg.map(l=>'<div class="it"><div class="t n">'+esc(l.date)+'</div><div dir="auto">'+esc(l.note)+'</div></div>').join('')+'</div>':'')
+   +(ms.length?'<h3>Materials</h3><div class="list">'+ms.map(m=>'<div class="it"><div class="t">'+esc(m.prod||m.said)+'</div><div class="m">'+esc([m.size,m.qty,m.bought==='No'?'not bought':m.bought].filter(Boolean).join(' · '))+'</div></div>').join('')+'</div>':'')
+   +(sh.length?'<h3>Recent shifts here</h3><div class="list">'+sh.slice(0,15).map(x=>'<div class="it"><div class="t n">'+esc(x.date)+' · '+esc(x.worker)+'</div><div class="m n">'+esc(x.start)+(x.end?' – '+esc(x.end):'')+' · '+esc(x.hours)+'h</div></div>').join('')+'</div>':''))}
+function voiceDetail(v){openD(v.kind==='video'?'Video job log':'Voice note',kv([['Recorded',v.at],['Status',v.text?'Ready':/^error/i.test(v.status)?'Saved in Drive, not turned into text yet':'Waiting to be turned into text']])+(v.text?'<p dir="auto">'+esc(v.text)+'</p>':'')+'<div class="btns">'+(v.text?'<button class="usev pri" data-r="'+v.row+'">Use this</button>':'')+'<button class="delv" data-r="'+v.row+'">Delete</button></div>')}
+// ---- calendar (read-only) ----
+const GC='Google Calendar';let CAL=[],calStart=null,calSel=todayISO();
+const isoAdd=(iso,n)=>{const [y,m,d]=iso.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
+const weekStart=iso=>{const [y,m,d]=iso.split('-').map(Number);const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay();return isoAdd(iso,-((wd+6)%7))};
+const dayOfEv=e=>e.start?.date||new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(e.start?.dateTime));
+const tmOf=v=>v?new Date(v).toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'}):'';
+const plain=h=>{try{return (new DOMParser().parseFromString(String(h||''),'text/html').body.textContent||'').replace(/\n{3,}/g,'\n\n').trim()}catch(e){return String(h||'')}};
+async function loadCal(){
+  if(!mcp)return;calStart=calStart||weekStart(todayISO());
+  try{const r=await mcp.callTool(GC,'list_events',{startTime:calStart+'T00:00:00',endTime:isoAdd(calStart,14)+'T00:00:00',orderBy:'startTime',pageSize:150});
+    const p=pl(r);CAL=(p?.events||[]).filter(e=>e.status!=='cancelled');$('cmsg').textContent='';
+  }catch(e){CAL=[];$('cmsg').textContent=e?.code==='server_not_connected'||e?.code==='needs_reauth'?'Google Calendar is not connected. Connect it in Claude Settings > Connectors.':'Calendar not loaded yet: '+(e?.code==='not_granted'||e?.code==='approval_required'?'tap Allow when asked, then reopen this tab.':(e?.message||e?.code||e))}
+  renderCal();
+}
+function evCard(e){return '<div class="ev'+tap(()=>evDetail(e))+'><div class="tm">'+(e.start?.date?'All day':esc(tmOf(e.start.dateTime))+'<small>'+esc(tmOf(e.end?.dateTime))+'</small>')+'</div><div><div class="t" dir="auto">'+esc(e.summary||'(no title)')+'</div>'+(e.location?'<div class="m" dir="auto">'+esc(e.location)+'</div>':'')+'</div></div>'}
+function renderCal(){
+  if(!calStart)return;const t=todayISO(),days=[...Array(7)].map((_,i)=>isoAdd(calStart,i));
+  if(!days.includes(calSel))calSel=days.includes(t)?t:days[0];
+  const f=(iso,o)=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',...o});
+  $('crange').textContent=f(days[0],{month:'short',day:'numeric'})+' – '+f(days[6],{month:'short',day:'numeric'});
+  $('cweek').innerHTML=days.map(d=>{const n=CAL.filter(e=>dayOfEv(e)===d).length;return '<button data-d="'+d+'" class="'+(d===calSel?'sel ':'')+(d===t?'today':'')+'"><small>'+f(d,{weekday:'short'})+'</small><b>'+f(d,{day:'numeric'})+'</b><span class="dots">'+'<i></i>'.repeat(Math.min(n,3))+'</span></button>'}).join('');
+  const evs=CAL.filter(e=>dayOfEv(e)===calSel);
+  $('cdaytitle').textContent=(calSel===t?'Today · ':'')+f(calSel,{weekday:'long',month:'long',day:'numeric'});
+  $('cday').innerHTML=evs.map(evCard).join('')||'<p class="small">Nothing booked.</p>';
+  const te=CAL.filter(e=>dayOfEv(e)===t);$('todaycal').style.display=te.length?'block':'none';$('todayev').innerHTML=te.map(evCard).join('');
+}
+function evDetail(e){
+  const who=(e.attendees||[]).filter(a=>!a.self).map(a=>a.displayName||a.email).join(', ');
+  const when=e.start?.date?new Date(e.start.date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'})+' · all day':new Date(e.start.dateTime).toLocaleDateString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric'})+' · '+tmOf(e.start.dateTime)+' – '+tmOf(e.end?.dateTime);
+  const notes=plain(e.description).slice(0,700);
+  const map=e.location&&!/teams|meet\.google|zoom/i.test(e.location)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location):'';
+  const open=/^https:\/\/(www\.)?google\.com\/calendar\//.test(e.htmlLink||'')?e.htmlLink:'';
+  openD(e.summary||'Event',kv([['When',when],['Where',e.location||''],['With',who]])+(notes?'<p class="small" style="white-space:pre-line" dir="auto">'+esc(notes)+(plain(e.description).length>700?'…':'')+'</p>':'')+'<div class="btns">'+(map?'<a class="lb pri big" style="text-decoration:none" href="'+esc(map)+'" target="_blank" rel="noopener">📍 Map</a>':'')+(open?'<a class="lb" style="text-decoration:none;color:var(--ink);border-color:var(--line)" href="'+esc(open)+'" target="_blank" rel="noopener">Open in Google Calendar</a>':'')+'</div>');
+}
+$('cweek').addEventListener('click',e=>{const b=e.target.closest('button');if(b){calSel=b.dataset.d;renderCal()}});
+$('cprev').addEventListener('click',()=>{calStart=isoAdd(calStart,-7);calSel='';loadCal()});
+$('cnext').addEventListener('click',()=>{calStart=isoAdd(calStart,7);calSel='';loadCal()});
+// keep the tab bar on the visible screen: the Claude app hides its own top bar when you scroll down
+{let last=scrollY;const set=v=>document.documentElement.style.setProperty('--navlift',v);
+ addEventListener('scroll',()=>{const y=scrollY;if(y<40||y<last-6)set('78px');else if(y>last+6)set('8px');last=y},{passive:true});}
+function shiftForm(){
+  const sites=[...new Set([...S.shifts.slice().sort((a,b)=>b.t-a.t).map(x=>x.addr),...S.jobs.filter(isActive).map(j=>j.addr)].filter(a=>a&&!/not confirmed|unassigned/i.test(a)))].slice(0,30);
+  openD('Add shift','<label class="fl">Who<select id="sf_w">'+WORKERS.map(w=>'<option>'+w+'</option>').join('')+'</select></label><label class="fl">Date<input type="date" id="sf_d" value="'+todayISO()+'"></label><label class="fl">Start<input type="time" id="sf_s" value="09:00"></label><label class="fl">End<input type="time" id="sf_e" value="17:00"></label><label class="fl">Job site<select id="sf_a">'+sites.map(a=>'<option>'+esc(a)+'</option>').join('')+'</select></label><div class="btns"><button class="pri" id="sf_ok">Review</button></div><p class="small">Nothing is saved until you tap Confirm.</p>');
+}
+$('addshift').addEventListener('click',shiftForm);
+document.addEventListener('click',e=>{if(e.target.id!=='sf_ok')return;const a={type:'shift',worker:$('sf_w').value,date:$('sf_d').value,start:$('sf_s').value,end:$('sf_e').value,address:$('sf_a').value};
+  $('detail').hidden=true;showPlan({reply:'Check this shift, then tap Confirm.',actions:[a]},'Added from the Time sheet tab');scrollTo({top:0,behavior:'smooth'})});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest?.('.delv,.delvyes,.delvno');if(!b)return;e.stopPropagation();
+  const v=S.vn.find(x=>x.row===+b.dataset.r);if(!v)return;const box=b.parentElement;
+  if(b.classList.contains('delv')){box.dataset.old=box.innerHTML;box.innerHTML='<span class="small">Delete this '+(v.kind==='video'?'video job log':'voice note')+' from the app? The recording stays in Drive.</span> <button class="pri delvyes" data-r="'+v.row+'">Yes, delete</button><button class="delvno" data-r="'+v.row+'">No</button>';return}
+  if(b.classList.contains('delvno')){box.innerHTML=box.dataset.old||'';return}
+  b.disabled=true;b.textContent='Deleting…';
+  try{const cur=(await get(BJM,'Voice Notes!A'+v.row+':E'+v.row,true))[0]||[];
+    if((cur[4]||'')!==v.audio){b.textContent='Changed in the sheet. Tap Refresh.';return}
+    await mcp.callTool(GS,'update_spreadsheet',{spreadsheetId:BJM,requests:[{deleteDimension:{range:{sheetId:662207661,dimension:'ROWS',startIndex:v.row-1,endIndex:v.row}}}]});
+    $('detail').hidden=true;toast('Deleted ✓');load(true);
+  }catch(err){b.disabled=false;b.textContent='Not deleted: '+(err?.code||err?.message||'')}
+},true);
+async function nextRow(w){const v=await get(TS,`${w}!M7:M506`,true);return 7+v.length}
+async function confirmPlan(){
+  if(!plan)return;const btn=$('ok');btn.disabled=true;btn.textContent='Saving…';
+  const done=[],fail=[];
+  for(const {a,c} of plan.acts){
+    if(c&&!c.startsWith('WARN:'))continue;
+    try{
+      if(a.type==='shift'){
+        const r=await nextRow(a.worker);
+        await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!M${r}:Q${r}`,values:[[serial(a.date),null,frac(a.start),frac(a.end),a.address]]});
+        await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!W${r}`,values:[['Added from Copperfield Office app: '+plan.text.slice(0,200)]]});
+        done.push(a.worker+' '+fmtDate(a.date));
+      }else if(a.type==='material'){
+        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app']]});
+        done.push('material for '+a.job);
+      }else if(a.type==='note'){
+        const p=pics(a);let link='';
+        if(p.length){try{link=await savePhotos(a.job,p);done.push(p.length+' photo(s) to Drive')}catch(e){fail.push('Photos: '+(e?.message||e?.code||e))}}
+        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Job Log!A1',values:[[todayISO(),a.job,a.note,a.said||plan.text.slice(0,200),'Copperfield Office app',link?p.length+' photo(s): '+link:'']]});
+        done.push('note for '+a.job);
+      }
+    }catch(e){fail.push(describe(a).title+': '+(e?.code||e?.message||e))}
+  }
+  plan=null;
+  $('out').innerHTML='<p class="rep">'+(done.length?'Added ✓':'')+'</p>'+(fail.length?'<p class="err">'+esc('Not saved: '+fail.join(' | '))+'</p>':'');
+  if(done.length){if(usingVoice){try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+usingVoice,values:[['used']]})}catch(e){}usingVoice=0}$('ask').value='';imgs=[];showThumbs();load(true)}
+}
+$('out').addEventListener('click',e=>{if(e.target.id==='ok')confirmPlan();if(e.target.id==='no'){plan=null;$('out').style.display='none'}});
+$('go').addEventListener('click',ask);
+if($('clr'))$('clr').addEventListener('click',()=>{$('ask').value='';imgs=[];showThumbs();$('out').style.display='none';plan=null});
+$('say').addEventListener('click',()=>{tts?.speak(lastReply).catch(()=>{})});
+
+let listening=false,base='';
+const MICTIP='On iPhone, tap the 🎤 key on your keyboard (bottom right) and speak, then tap Send. Use the globe key for the Farsi keyboard.';
+function micTip(extra){const n=$('micnote');n.style.display='block';n.textContent=(extra?extra+' ':'')+MICTIP;$('ask').focus()}
+if($('mic'))$('mic').addEventListener('click',()=>{
+  if(!dict){micTip();return}
+  if(listening){dict.stop().catch(()=>{});return}
+  base=$('ask').value?$('ask').value+' ':'';
+  dict.start().catch(e=>{const c=e?.code||e;micTip(c==='not_granted'?'Microphone was not allowed.':'The mic could not start.')});
+});
+let okFlag=false;try{okFlag=localStorage.getItem('cf_ok')==='1'}catch(e){}
+const codeMsg=e=>{const c=e?.code;return c==='server_not_connected'||c==='needs_reauth'?'not connected. Connect Google Sheets in Claude Settings > Connectors, then tap again.':c==='not_granted'||c==='approval_required'||c==='consent_required'?'not allowed yet. Tap the button again and choose Allow.':(e?.message||c||String(e))};
+$('allow').addEventListener('click',async()=>{
+  const m=$('setupmsg'),b=$('allow');b.disabled=true;m.textContent='Step 1 of 2: allow Google Sheets…';
+  try{if(!mcp)mcp=await window.claude.use('mcp');if(!mcp)throw {message:'Google Sheets is not available here. Open the app in the Claude app or claude.ai.'};await get(TS,'Employees!A6:A6',true)}
+  catch(e){m.textContent='Google Sheets: '+codeMsg(e);b.disabled=false;return}
+  m.textContent='Google Sheets ✓  Step 2 of 2: allow Claude…';
+  let cl='';
+  try{if(!sample)sample=await window.claude.use('sample');if(sample){await sample('Reply with the single word OK.',{modelTier:'quick',cache:false});cl='Claude ✓'}else cl='Claude is not available in this view.'}
+  catch(e){cl='Claude: '+codeMsg(e)}
+  try{localStorage.setItem('cf_ok','1')}catch(e){}
+  m.textContent='Google Sheets ✓  '+cl;b.disabled=false;
+  setTimeout(()=>{if(cl==='Claude ✓')$('setup').style.display='none'},1200);
+  load(true);
+});
+
+(async()=>{
+  const c=window.claude;
+  if(!c?.use){$('setup').style.display='none';$('status').innerHTML='<span class="err">Open your personal Copperfield link to use this app.</span>';return}
+  c.use('dictation').then(d=>{dict=d;if(!d)return;
+    d.onPartial(({text})=>{$('ask').value=base+text});
+    d.onFinal(({text})=>{base=base+text+' ';$('ask').value=base});
+    d.onState(({state})=>{listening=state==='listening'});
+  });
+  c.use('sample').then(s=>{sample=s});
+  c.use('tts').then(t=>{tts=t});
+  mcp=await c.use('mcp');
+  if(!mcp){$('status').innerHTML='<span class="err">Google Sheets is not available in this view.</span>';return}
+  $('setup').style.display='none';load(false);
+  setTimeout(pendingRecs,1500);
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
