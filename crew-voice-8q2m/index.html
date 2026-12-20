@@ -961,8 +961,10 @@ CF.who.then(m=>{
         else{if(t==='armin income')g.a.pay+=num(x.in);if(t==='income')g.a.inc+=num(x.in);if(t==='cost')g.a.cost+=num(x.out);if(t==='refund')g.a.cost-=num(x.in)}});
       const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div><div class="small">'+sub+'</div></div>';
       $f('msplit').innerHTML=card('Company income',g.c.inc,'BMO · '+mo)+card('Company costs',g.c.cost,'BMO · '+mo)+card('Pay from Copperfield',g.a.pay,'Armin, RBC · '+mo)+card('Armin costs',g.a.cost,'RBC · '+mo);
-      const rv=tx.filter(x=>/review|ask armin|guess/i.test(x.note||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      const rv=tx.filter(x=>/review/i.test(x.note||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      const ask=tx.filter(x=>/ask armin/i.test(x.note||'')).length,gs=tx.filter(x=>/^guess/i.test(x.note||'')).length;
       $f('mreview').innerHTML=rv.length?'<h2>To check ('+rv.length+')</h2><div class="list">'+rv.slice(0,15).map(x=>'<div class="it"><div class="t n">'+(x.in?'+'+e(x.in):'−'+e(x.out))+' <span class="small">'+e(x.date)+'</span></div><div class="m"><bdi>'+e(x.who||x.desc)+'</bdi> · <span class="small"><bdi>'+e(x.note)+'</bdi></span></div></div>').join('')+'</div>'+(rv.length>15?'<p class="small">Plus '+(rv.length-15)+' more in the sheet.</p>':''):'';
+      if(ask||gs)$f('mreview').insertAdjacentHTML('beforeend','<p class="small">In the sheet, '+ask+' transfers wait for you to say which account they went to, and '+gs+' rows have a guessed category.</p>');
     }
     window.CF.drawMoney=draw;draw();
   }
