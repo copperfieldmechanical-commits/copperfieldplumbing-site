@@ -18,7 +18,7 @@ let CODE=qp.get('c')||'';
 try{if(CODE)localStorage.setItem('cfo_code',CODE);else CODE=localStorage.getItem('cfo_code')||''}catch(e){}
 window.CF={code:CODE,name:'',role:''};
 async function api(op,args){
-  const again=/^(get|folderFind|fileFind|me|fileGet|calendar|fileCreate|folderCreate|transcribe)$/.test(op);
+  const again=/^(get|folderFind|fileFind|me|fileGet|calendar|fileCreate|folderCreate)$/.test(op);
   const wait=i=>new Promise(r=>setTimeout(r,1500*(i+1)));
   let last;
   for(let i=0;i<(again?3:1);i++){
@@ -558,7 +558,7 @@ async function sendVoice(file,kind,raw){
   out.textContent='Getting the sound from your recording…';
   if(!raw)try{const w=await toWav(file);blob=w.blob;dur=w.dur}catch(e){blob=null}
   if(!blob){blob=file;type=file.type||'video/quicktime';ext=(String(file.name||'').split('.').pop()||'mov').toLowerCase()}
-  if(blob.size>28e6){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about 1 minute.</p>';return}
+  if(blob.size>(kind==='video'?150e6:28e6)){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about '+(kind==='video'?'3 minutes':'1 minute')+'.</p>';return}
   const j={id:vStamp(),kind,at:new Date().toLocaleString('en-CA',{timeZone:tz,hour12:false}).replace(',',''),blob,ext,type,dur,video:kind==='video'?file:null,parts:[],audioRef:'',rowAdded:false,created:Date.now()};
   j.kept=await VDB.put(j);
   return runJob(j);
@@ -571,12 +571,12 @@ async function runJob(j){
     if(!mcp)throw {message:'Google Sheets/Drive are not connected yet. Tap Allow access first.'};
     step='checking Drive';say('Checking Google Drive…');
     await tryN(async()=>{const l=await mcp.listTools();fileArgsOK=!!l.fileArgs;await driveServer()},3);
-    if(j.blob.size>16e6&&!fileArgsOK&&j.blob.size/700000>40)throw {message:'This recording is too big for the phone to send. Keep it under about 1 minute.'};
+    if(false)throw {message:'This recording is too big for the phone to send. Keep it under about 1 minute.'};
     step='sending the recording';
     if(!j.audioRef){
       const base=j.id+' '+j.kind+'.'+j.ext;
-      if(j.blob.size<=700000||fileArgsOK){say('Sending the recording'+(j.dur?' ('+Math.round(j.dur)+' s)':'')+'…');j.audioRef=await putFile(base,j.blob,j.type)}
-      else{const CH=700000,n=Math.ceil(j.blob.size/CH);
+      if(j.blob.size<=4194304||fileArgsOK){say('Sending the recording'+(j.dur?' ('+Math.round(j.dur)+' s)':'')+'…');j.audioRef=await putFile(base,j.blob,j.type)}
+      else{const CH=4194304,n=Math.ceil(j.blob.size/CH);
         for(let i=j.parts.length;i<n;i++){say('Sending the recording: part '+(i+1)+' of '+n+'…');
           j.parts.push(await putFile(base+'.part'+String(i+1).padStart(2,'0')+'of'+String(n).padStart(2,'0'),j.blob.slice(i*CH,(i+1)*CH),'application/octet-stream'));await VDB.put(j)}
         j.audioRef='parts:'+j.parts.join(',')}
@@ -603,7 +603,7 @@ async function runJob(j){
       catch(e){pics=' The pictures could not be added, but the sound is saved.'}
     }
     await VDB.del(j.id);
-    out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">Turning it into text…'+esc(pics)+'</p>';
+    out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
     window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='The text is in the box above. Check it and tap Send.'}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
@@ -649,13 +649,13 @@ $('voicebtn').addEventListener('click',async()=>{
 });
 $('rstop').addEventListener('click',()=>{if(recS&&recS.mr.state!=='inactive')recS.mr.stop()});
 $('rcancel').addEventListener('click',()=>{if(recS){recS.cancel=true;if(recS.mr.state!=='inactive')recS.mr.stop()}});
-$('voicein').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendVoice(f,f.type.startsWith('video/')?'video':'voice')});
-$('videoin').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendVoice(f,'video')});
+$('voicein').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendVoice(f,f.type.startsWith('video/')?'video':'voice',f.type.startsWith('video/'))});
+$('videoin').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)sendVoice(f,'video',true)});
 document.addEventListener('click',async e=>{
   const b=e.target.closest?.('.usev');if(b){$('detail').hidden=true;const v=S.vn.find(x=>x.row===+b.dataset.r);if(!v)return;$('ask').value=v.text;usingVoice=v.row;imgs=[];
     if(v.kept.length){b.textContent='Loading pictures…';for(const id of v.kept){try{const r=await mcp.callTool(GD,'download_file_content',{fileId:id});const s64=findB64(r?.payload)||findB64(r?.structuredContent);if(s64){const bin=atob(s64.replace(/^data:[^,]*,/,''));const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);imgs.push(new Blob([u8],{type:'image/jpeg'}))}}catch(err){}}}
     showThumbs();b.textContent='Loaded. Check the text, then tap Send';scrollTo({top:0,behavior:'smooth'});return}
-  const s2=e.target.closest?.('.sendvid');if(s2&&lastVideo){s2.disabled=true;sendVoice(lastVideo,'video')}
+  const s2=e.target.closest?.('.sendvid');if(s2&&lastVideo){s2.disabled=true;sendVoice(lastVideo,'video',true)}
 });
 let usingVoice=0,lastVideo=null;
 function kv(pairs){return '<dl class="kv">'+pairs.filter(p=>p[1]!==''&&p[1]!=null).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd dir="auto">'+esc(v)+'</dd>').join('')+'</dl>'}
