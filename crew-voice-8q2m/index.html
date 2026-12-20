@@ -171,7 +171,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div class="btns"><button class="pri" id="go" style="flex:1;min-height:54px;font-size:18px">Send</button><button id="say" hidden></button></div>
 <div class="btns" id="media">
 <button type="button" class="pri lb big" id="voicebtn">🎙 Voice</button><input type="file" id="voicein" accept="audio/*" capture hidden>
-<label class="pri lb big" for="videoin">🎥 Video</label><input type="file" id="videoin" accept="video/*" capture="environment" hidden>
+<button type="button" class="pri lb big" id="camBtn">🎥 Video</button><input type="file" id="videoin" accept="video/*" capture="environment" hidden>
 <label class="pri lb big" for="pics">📷 Photo</label><input type="file" id="pics" accept="image/*" multiple hidden>
 </div>
 <div id="thumbs"></div>
@@ -559,8 +559,8 @@ async function sendVoice(file,kind,raw){
   if(!raw)try{const w=await toWav(file);blob=w.blob;dur=w.dur}catch(e){blob=null}
   if(!blob){blob=file;type=file.type||'video/quicktime';ext=(String(file.name||'').split('.').pop()||'mov').toLowerCase()}
   if(blob.size>(kind==='video'?150e6:28e6)){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about '+(kind==='video'?'3 minutes':'1 minute')+'.</p>';return}
-  const j={id:vStamp(),kind,at:new Date().toLocaleString('en-CA',{timeZone:tz,hour12:false}).replace(',',''),blob,ext,type,dur,video:kind==='video'?file:null,parts:[],audioRef:'',rowAdded:false,created:Date.now()};
-  j.kept=await VDB.put(j);
+  const j={id:vStamp(),kind,at:new Date().toLocaleString('en-CA',{timeZone:tz,hour12:false}).replace(',',''),blob,ext,type,dur,video:kind==='video'&&!window.CF_SHOTS?file:null,shots:kind==='video'?(window.CF_SHOTS||null):null,parts:[],audioRef:'',rowAdded:false,created:Date.now()};
+  window.CF_SHOTS=null;j.kept=await VDB.put(j);
   return runJob(j);
 }
 async function runJob(j){
@@ -592,9 +592,9 @@ async function runJob(j){
     }
     // the recording and its row are safe now
     let pics='';
-    if(j.video){step='adding pictures';
+    if(j.video||j.shots){step='adding pictures';
       try{out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="picmsg">Adding pictures…</p>';
-        const fs=await framesTimed(j.video,30),ids=[];let done=0;
+        const fs=j.shots||await framesTimed(j.video,30),ids=[];let done=0;
         const one=async x=>{try{const id=await putFile(j.id+' f'+String(x.t).padStart(3,'0')+'.jpg',x.b,'image/jpeg');ids.push([x.t,id])}catch(e){}done++;const m=$('picmsg');if(m)m.textContent='Adding pictures '+done+' / '+fs.length+'… (the video is already saved)'};
         for(let i=0;i<fs.length;i+=4)await Promise.all(fs.slice(i,i+4).map(one));
         ids.sort((a,b)=>a[0]-b[0]);
@@ -863,6 +863,66 @@ CF.who.then(m=>{
       ev.target.disabled=false;draw()}
   });
   draw();
+});
+})();
+</script>
+<script>// Video = live camera + voice. No video file is saved: the phone takes a photo every SHOT_MS while you talk,
+// keeps only photos that are sharp and different, and sends just the voice + those photos.
+(function(){
+const SHOT_MS = 100;      // how often a photo is taken (ms): about 10 a second; slower phones skip what they can't keep up with
+const MAX_KEEP = 40;      // most photos kept on the phone
+const DIFF = 14;          // how different (0-255) a photo must be from the last kept one
+const MAX_SEC = 180;      // longest recording
+const btn = document.getElementById('camBtn'); if (!btn) return;
+const css = document.createElement('style');
+css.textContent = '#cam{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}#cam video{flex:1;width:100%;object-fit:cover;min-height:0}#cam .bar{display:flex;gap:10px;align-items:center;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#111;color:#fff;font:16px system-ui}#cam .bar b{flex:1}#cam button{font:600 17px system-ui;border:0;border-radius:12px;padding:14px 18px}#cam .go{background:#c0392b;color:#fff}#cam .no{background:#333;color:#ddd}#cam .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e74c3c;margin-right:6px;animation:cfb 1s infinite}@keyframes cfb{50%{opacity:.2}}';
+document.head.appendChild(css);
+function gray(v, w, h) { const c = gray.c || (gray.c = document.createElement('canvas')); c.width = w; c.height = h; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(v, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h); for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10; return g; }
+function sharp(g, w, h) { let s = 0, n = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]; s += l * l; n++; } return s / n; }
+function diff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+function jpeg(v) { const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.72)); }
+btn.addEventListener('click', async () => {
+  const md = navigator.mediaDevices;
+  if (!md?.getUserMedia || !window.MediaRecorder) { micBlocked('no camera access'); return; }
+  let stream; try { stream = await md.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: {echoCancellation: true, noiseSuppression: true}}); } catch (e) { micBlocked(e?.name || String(e)); return; }
+  const box = document.createElement('div'); box.id = 'cam';
+  box.innerHTML = '<video playsinline muted autoplay></video><div class="bar"><b><span class="dot"></span><span id="camt">0:00</span> · <span id="camn">0</span> kept · <span id="camr">0</span>/s</b><button type="button" class="no">Cancel</button><button type="button" class="go">Stop and send</button></div>';
+  document.body.appendChild(box);
+  const v = box.querySelector('video'); v.srcObject = stream; try { await v.play(); } catch (e) {}
+  const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
+  let mr; try { mr = new MediaRecorder(new MediaStream(stream.getAudioTracks()), mt ? {mimeType: mt} : undefined); } catch (e) { stream.getTracks().forEach(t => t.stop()); box.remove(); micBlocked('recorder: ' + (e?.name || e)); return; }
+  const chunks = [], shots = [], t0 = Date.now(); let cancel = false, busy = false, lastG = null, seen = 0;
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const tick = setInterval(async () => {
+    const sec = (Date.now() - t0) / 1000; const s = Math.floor(sec);
+    document.getElementById('camt').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    if (sec >= MAX_SEC) { stop(); return; }
+    if (busy || !v.videoWidth) return; busy = true;
+    seen++;
+    try {
+      const g = gray(v, 64, 48), sh = sharp(gray(v, 160, 120), 160, 120), t = Math.round(sec * 10) / 10;
+      const last = shots[shots.length - 1];
+      if (last && lastG && diff(g, lastG) < DIFF) {
+        if (sh > last.sh * 1.25) { last.b = await jpeg(v); last.sh = sh; last.t = t; lastG = g; }   // same view, sharper photo: swap it
+      } else if (sh > 2) {
+        shots.push({t, b: await jpeg(v), sh, g}); lastG = g;
+        if (shots.length > MAX_KEEP) { let k = 1, m = 1e9; for (let i = 1; i < shots.length - 1; i++) { const d = diff(shots[i].g, shots[i - 1].g); if (d < m) { m = d; k = i; } } shots.splice(k, 1); }
+      }
+      document.getElementById('camn').textContent = shots.length; document.getElementById('camr').textContent = Math.round(seen / Math.max(1, sec)); window.CF_RATE = Math.round(seen / Math.max(1, sec));
+    } catch (e) {} finally { busy = false; }
+  }, SHOT_MS);
+  function stop() { clearInterval(tick); if (mr.state !== 'inactive') mr.stop(); }
+  mr.onstop = () => {
+    clearInterval(tick); stream.getTracks().forEach(t => t.stop()); box.remove(); if (cancel) return;
+    const type = String(mr.mimeType || mt || 'audio/mp4').split(';')[0], blob = new Blob(chunks, {type});
+    if (blob.size < 1500) { toast('Too short, try again'); return; }
+    const ext = /webm/.test(type) ? 'webm' : /aac/.test(type) ? 'aac' : 'm4a';
+    window.CF_SHOTS = shots.map(x => ({t: x.t, b: x.b}));
+    sendVoice(new File([blob], 'report.' + ext, {type}), 'video', true);
+  };
+  box.querySelector('.go').onclick = stop;
+  box.querySelector('.no').onclick = () => { cancel = true; stop(); };
+  mr.start(1000);
 });
 })();
 </script>
