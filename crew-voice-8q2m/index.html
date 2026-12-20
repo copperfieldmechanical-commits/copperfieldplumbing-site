@@ -11,34 +11,27 @@
 <link rel="manifest" href="manifest.json">
 <title>Copperfield Voice</title>
 <style>
-:root{--bg:#2a1a10;--cu:#b0683a;--ink:#f6e9df;--mut:#c9a98f}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif}
-main{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 24px);gap:18px}
-h1{margin:0;font-size:24px}h1 b{color:var(--cu)}
-#mic{width:190px;height:190px;border-radius:50%;border:0;background:var(--cu);color:#fff;font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-top:24px;box-shadow:0 0 0 0 rgba(217,59,48,.6)}
-#mic svg{width:64px;height:64px}
-#mic.on{background:#d93b30;animation:p 1.4s infinite}
-@keyframes p{0%{box-shadow:0 0 0 0 rgba(217,59,48,.6)}70%{box-shadow:0 0 0 26px rgba(217,59,48,0)}100%{box-shadow:0 0 0 0 rgba(217,59,48,0)}}
-#time{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;min-height:52px}
-#bars{display:flex;gap:5px;align-items:center;height:70px}#bars i{width:7px;height:7px;border-radius:4px;background:var(--cu)}
-#msg{text-align:center;min-height:48px;max-width:420px}.ok{color:#8fd19e;font-weight:700}.err{color:#ff8a7a;font-weight:700}
-.small{color:var(--mut);font-size:14px}
-.who{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:15px}.who select{font:inherit;font-size:17px;color:var(--ink);background:#1d120b;border:1px solid #6b4a35;border-radius:10px;padding:8px 10px}
-#cancel{display:none;background:none;border:1px solid #6b4a35;color:var(--mut);border-radius:99px;padding:10px 24px;font-size:15px}
-#list{width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px}
-.it{background:#1d120b;border:1px solid #4a2f1f;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
-.it span{flex:1}.it button{background:var(--cu);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:600}
-.it button.g{background:none;border:1px solid #6b4a35;color:var(--mut)}
+:root{--band:#2a1609;--cu:#b5602c;--card:#fff;--ink:#17191b;--mute:#5d646b;--warn:#a33a12;--ok:#1f7a44}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--band);color:#fff;font:16px/1.55 "Inter Tight",-apple-system,system-ui,sans-serif}
+main{padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px;max-width:520px;margin:0 auto}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:800}h1 b{color:var(--cu)}
+#mic{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;min-width:130px;padding:0 22px;border-radius:12px;border:1px solid var(--cu);background:var(--cu);color:#fff;font:inherit;font-size:15px;font-weight:700}
+.out{background:var(--card);color:var(--ink);border-radius:16px;padding:14px;display:none}.out p{margin:0 0 6px}
+.rep{font-weight:600}.ok{color:var(--ok)}.err{color:var(--warn)}.small{color:var(--mute);font-size:14px}
+.it{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #e6e6e6}.it span{flex:1}
+.it button{font:inherit;font-size:14px;border-radius:10px;padding:6px 12px;border:1px solid var(--cu);background:var(--cu);color:#fff}.it button.g{background:none;color:var(--mute);border-color:#ccc}
+#rec{position:fixed;inset:0;background:#000;z-index:10;display:flex;align-items:center;justify-content:center}#rec[hidden]{display:none}
+.recin{display:flex;flex-direction:column;align-items:center;gap:22px;width:100%;padding:24px}.rect{color:#f1dccd;font-size:20px;font-weight:600}
+#time{color:#fff;font-size:44px;font-weight:700;font-variant-numeric:tabular-nums}#bars{display:flex;align-items:center;gap:5px;height:120px}#bars i{display:block;width:8px;height:8px;border-radius:4px;background:var(--cu)}
+#stop{background:#d93b30;color:#fff;border:0;border-radius:99px;font:inherit;font-size:19px;font-weight:700;padding:18px 34px;min-width:230px}
+#cancel{background:none;border:1px solid #555;color:#ccc;border-radius:99px;padding:12px 26px;font:inherit;font-size:15px}
 </style></head>
 <body><main>
 <h1>Copperfield <b>Voice</b></h1>
-<label class="who">Who is talking? <select id="who"><option value="">Choose your name</option><option>Armin</option><option>Ali</option><option>Sean</option><option>Pouyan</option></select></label>
-<button id="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg><span id="ml">Tap to talk</span></button>
-<div id="time"></div><div id="bars"></div>
-<button id="cancel" type="button">Cancel</button>
-<div id="msg" class="small">Farsi or English. Tap, talk, then tap again to send.</div>
-<div id="list"></div>
+<button id="mic" type="button">🎙 Voice</button>
+<div class="out" id="msg"></div>
 </main>
+<div id="rec" hidden><div class="recin"><div class="rect">Listening… talk now</div><div id="time">0:00</div><div id="bars"></div><button type="button" id="stop">Stop and send</button><button type="button" id="cancel">Cancel</button></div></div>
 <script>
 (()=>{
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -46,7 +39,7 @@ const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const hp=new URLSearchParams(location.hash.slice(1));
 if(hp.get('u')){try{localStorage.setItem('cfv',JSON.stringify({u:hp.get('u')}))}catch(e){}}
 let cfg={u:hp.get('u')};if(!cfg.u){try{cfg=JSON.parse(localStorage.getItem('cfv')||'{}')}catch(e){cfg={}}}
-const say=(h,c)=>{$('msg').className=c||'small';$('msg').innerHTML=h};
+const say=(t,c)=>{const m=$('msg');m.style.display=t?'block':'none';m.innerHTML=t?'<p class="rep '+(c||'')+'">'+t+'</p>':'';};
 if(!cfg.u||!/^https:\/\/script\.google\.com\//.test(cfg.u)){say('This page needs your personal link. Open the link Claude gave you.','err');$('mic').disabled=true;return}
 // recordings wait on this phone until they are saved
 const DB={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((r,j)=>{const q=indexedDB.open('cf-voice',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});return this.db},
@@ -58,15 +51,13 @@ const stamp=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year
 const when=()=>new Date().toLocaleString('en-CA',{timeZone:'America/Toronto',hour12:false}).replace(',','');
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
 let busy=false;
-try{$('who').value=localStorage.getItem('cfv_who')||''}catch(e){}
-$('who').addEventListener('change',()=>{try{localStorage.setItem('cfv_who',$('who').value)}catch(e){}});
 async function send(x){
   if(busy)return;busy=true;let last='';
   try{
     say('Sending…');const data=await b64(x.blob);
     for(let i=0;i<5;i++){
       try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),90000);
-        const r=await fetch(cfg.u,{method:'POST',body:JSON.stringify({id:x.id,at:x.at,who:x.who||'',ext:x.ext,type:x.type,data}),signal:ctl.signal,redirect:'follow'});clearTimeout(t);
+        const r=await fetch(cfg.u,{method:'POST',body:JSON.stringify({id:x.id,at:x.at,ext:x.ext,type:x.type,data}),signal:ctl.signal,redirect:'follow'});clearTimeout(t);
         const j=await r.json();if(j.ok){await DB.del(x.id);say('Saved ✓<br><span class="small">The text shows in Copperfield Office under Voice notes once it is ready.</span>','ok');await draw();return true}
         last=j.error||'not saved'}
       catch(e){last=e.name==='AbortError'?'took too long':(e.message||String(e))}
@@ -75,35 +66,34 @@ async function send(x){
   }finally{busy=false}
 }
 async function draw(){const a=(await DB.all()).filter(x=>x&&x.blob);
-  $('list').innerHTML=a.length?'<div class="small">Not saved yet:</div>'+a.map(x=>'<div class="it"><span>'+(x.who?x.who.replace(/[<>&]/g,'')+' · ':'')+x.at.slice(5,16)+'</span><button data-s="'+x.id+'">Send</button><button class="g" data-d="'+x.id+'">Delete</button></div>').join(''):''}
-$('list').addEventListener('click',async e=>{const s=e.target.dataset.s,d=e.target.dataset.d;
+  const L=a.length?'<p class="small">Not saved yet:</p>'+a.map(x=>'<div class="it"><span>'+'Voice '+x.at.slice(5,16)+'</span><button data-s="'+x.id+'">Send</button><button class="g" data-d="'+x.id+'">Delete</button></div>').join(''):'';const m=$('msg');m.querySelectorAll('.pend').forEach(n=>n.remove());if(L){m.insertAdjacentHTML('beforeend','<div class="pend">'+L+'</div>');m.style.display='block'}}
+$('msg').addEventListener('click',async e=>{const s=e.target.dataset.s,d=e.target.dataset.d;
   if(s){const x=(await DB.all()).find(y=>y.id===s);if(x)send(x)}
   if(d&&confirm('Delete this recording?')){await DB.del(d);draw()}});
 // recording
 let rec=null,raf=0,ac=null;
-function meter(stream){const b=$('bars');b.innerHTML='<i></i>'.repeat(20);const bars=[...b.children],t0=Date.now();let an=null,d;
+function meter(stream){const b=$('bars');b.innerHTML='<i></i>'.repeat(24);const bars=[...b.children],t0=Date.now();let an=null,d;
   try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();an=ac.createAnalyser();an.fftSize=64;ac.createMediaStreamSource(stream).connect(an);d=new Uint8Array(an.frequencyBinCount)}catch(e){an=null}
   const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-    if(an){an.getByteFrequencyData(d);bars.forEach((x,i)=>x.style.height=Math.max(7,Math.min(70,d[i%d.length]/3))+'px')}
+    if(an){an.getByteFrequencyData(d);bars.forEach((x,i)=>x.style.height=Math.max(8,Math.min(120,d[i%d.length]/2))+'px')}
     if(s>=300&&rec)stop();raf=requestAnimationFrame(tick)};tick()}
-function endUI(){cancelAnimationFrame(raf);try{ac&&ac.close()}catch(e){}ac=null;$('mic').classList.remove('on');$('ml').textContent='Tap to talk';$('time').textContent='';$('bars').innerHTML='';$('cancel').style.display='none'}
+function endUI(){cancelAnimationFrame(raf);try{ac&&ac.close()}catch(e){}ac=null;$('rec').hidden=true;$('bars').innerHTML=''}
 function stop(cancel){if(!rec)return;rec.cancel=!!cancel;if(rec.mr.state!=='inactive')rec.mr.stop()}
-$('cancel').onclick=()=>stop(true);
+$('cancel').onclick=()=>stop(true);$('stop').onclick=()=>stop();
 $('mic').addEventListener('click',async()=>{
   if(rec){stop();return}
   if(busy){say('Still sending the last one…');return}
-  if(!$('who').value){say('Choose your name first.','err');$('who').focus();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){say('This browser cannot record. Open the page in Safari.','err');return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){say(e.name==='NotAllowedError'?'The microphone was not allowed. In Settings > Safari > Microphone, choose Ask or Allow, then try again.':'The microphone could not start ('+e.name+').','err');return}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
   const mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),chunks=[];rec={mr,cancel:false};
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=async()=>{const c=rec.cancel;rec=null;stream.getTracks().forEach(t=>t.stop());endUI();if(c){say('Cancelled.');return}
+  mr.onstop=async()=>{const c=rec.cancel;rec=null;stream.getTracks().forEach(t=>t.stop());endUI();if(c){say('');draw();return}
     const type=String(mr.mimeType||mt||'audio/mp4').split(';')[0],blob=new Blob(chunks,{type});
     if(blob.size<1500){say('Too short. Try again.','err');return}
-    const x={id:stamp(),at:when(),who:$('who').value,ext:/webm/.test(type)?'webm':'m4a',type,blob};await DB.put(x);send(x)};
-  mr.start(1000);$('mic').classList.add('on');$('ml').textContent='Tap to send';$('cancel').style.display='block';say('Listening… talk now');meter(stream);
+    const x={id:stamp(),at:when(),ext:/webm/.test(type)?'webm':'m4a',type,blob};await DB.put(x);send(x)};
+  mr.start(1000);$('rec').hidden=false;say('');meter(stream);
 });
 draw();
 })();
