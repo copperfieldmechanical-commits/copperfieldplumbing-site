@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Copperfield">
 <link rel="apple-touch-icon" href="icon-180.png">
-<style>html.crew [data-t="cal"],html.crew [data-t="money"],html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
+<style>#say,#vbox{display:none!important}html.crew [data-t="cal"],html.crew [data-t="money"],html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
 <script>// Copperfield Office on the website: talks to Armin's Google script instead of Claude.
 (function(){
 const API='https://script.google.com/macros/s/AKfycbwRlE_QnlPlE0ODUFFwvdvsHGZog75tAHSCN3gdZ9Hknc06e2NfEYcwDDcc_D9DFAWAEA/exec';
@@ -77,7 +77,7 @@ SAMPLE.limits=async()=>({images:true});
 const TTS={speak:t=>new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0600-\u06FF]/.test(t)?'fa-IR':'en-CA';u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}})};
 if(CODE){
   const who=api('me').then(m=>{window.CF.name=m.name;window.CF.role=m.role;document.documentElement.classList.toggle('crew',m.role!=='owner');return m});
-  window.claude={use:async n=>{if(n==='mcp'){await who.catch(()=>{});return MCP}return n==='sample'?SAMPLE:n==='tts'?TTS:null}};
+  window.claude={use:async n=>{if(n==='mcp'){await who.catch(()=>{});return MCP}return n==='sample'?SAMPLE:null}};
   window.CF.who=who;
 }
 })();
@@ -168,12 +168,12 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div class="row">
 <textarea id="ask" dir="auto" rows="3" placeholder="Farsi or English"></textarea>
 </div>
+<div class="btns"><button class="pri" id="go" style="flex:1;min-height:54px;font-size:18px">Send</button><button id="say" hidden></button></div>
 <div class="btns" id="media">
 <button type="button" class="pri lb big" id="voicebtn">🎙 Voice</button><input type="file" id="voicein" accept="audio/*" capture hidden>
 <label class="pri lb big" for="videoin">🎥 Video</label><input type="file" id="videoin" accept="video/*" capture="environment" hidden>
 <label class="pri lb big" for="pics">📷 Photo</label><input type="file" id="pics" accept="image/*" multiple hidden>
 </div>
-<div class="btns"><button class="pri" id="go" style="flex:1">Send</button><button class="ghost" id="say">Read reply aloud</button></div>
 <div id="thumbs"></div>
 <div class="out" id="out"></div>
 </div></div>
@@ -416,10 +416,23 @@ function showPlan(res,text){
   out.innerHTML='<p dir="auto" class="rep">'+esc(lastReply)+'</p>'+tb+acts.map(({a,c})=>{const d=describe(a);const bad=c&&!c.startsWith('WARN:')&&!c.startsWith('SKIP:');const skip=c&&c.startsWith('SKIP:');return '<div class="act'+(bad?' bad':'')+(skip?' skip':'')+'"><b>'+esc(d.title)+'</b>'+(d.line?'<div dir="auto">'+esc(d.line)+'</div>':'')+(d.sub?'<div class="k">'+esc(d.sub)+'</div>':'')+(d.p&&d.p.length?'<div class="th2">'+d.p.map(b=>'<img alt="" src="'+URL.createObjectURL(b)+'">').join('')+'</div>':'')+(c?'<div class="w">'+esc(c.replace(/^(WARN|SKIP):/,''))+'</div>':'')+'</div>'}).join('')+(ok.length?'<div class="btns"><button class="pri" id="ok">Confirm ('+ok.length+')</button><button id="no">Cancel</button></div>':'');
 }
 
+function localAnswer(text){
+  if(!/(material|matrial|متریال|ماتریال|مصالح|لیست)/i.test(text))return false;
+  if(/(add|buy|need|order|اضافه|بخر|لازم|سفارش)/i.test(text))return false;
+  const alias={'لنزدان':'lansdowne','لنزداون':'lansdowne','لانزدان':'lansdowne','لنسدان':'lansdowne','لنسان':'lansdowne','برادویو':'broadview','برادوی':'broadview','گینزبرو':'gainsborough','لادر':'lauder','لاودر':'lauder','کینگستون':'kingston','بنف':'banff','ایتون':'eaton','برچوود':'birchwood','گرندویو':'grandview','وین‌رایت':'wainwright','وینرایت':'wainwright'};
+  let q=text.toLowerCase();for(const k in alias)if(text.includes(k))q+=' '+alias[k];
+  const words=j=>j.job.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(avenue|street|road|crescent|drive|cres|boulevard)$/.test(w));
+  const hits=S.jobs.filter(j=>words(j).some(w=>q.includes(w)));
+  if(hits.length!==1)return false;
+  const job=hits[0],rows=S.mats.filter(m=>m.job===job.job);
+  showPlan({reply:rows.length?'Material list for '+job.job+': '+rows.length+' item'+(rows.length>1?'s':'')+(rows.length>12?' (first 12 here, all in Materials)':'')+'.':'No materials listed yet for '+job.job+'.',table:rows.length?{columns:['Item','Size','Qty','Bought'],rows:rows.slice(0,12).map(m=>[m.prod||m.said,m.size,m.qty,m.bought])}:null,actions:[]},text);
+  return true;
+}
 async function ask(){
   const text=$('ask').value.trim()||(imgs.length?'Make a job log note from these photos.':'');if(!text)return;
   if(!sample&&window.claude?.use){try{sample=await window.claude.use('sample')}catch(e){}}
   if(!sample){$('out').style.display='block';$('out').textContent='The assistant is not available right now.';return}
+  if(!imgs.length&&localAnswer(text))return;
   const out=$('out');out.style.display='block';out.textContent='Thinking… (heard: '+text.slice(0,160)+')';$('go').disabled=true;
   try{
     let opts={modelTier:'default',cache:false},extra='';
@@ -431,7 +444,7 @@ async function ask(){
     showPlan(res,text);
   }catch(e){
     const c=e?.code||'';
-    out.textContent=c==='rate_limited'?'Claude error: too many requests right now. Try again in a minute.':c==='not_granted'||c==='consent_required'?'Claude error: not allowed yet. Scroll up, tap Allow access, and choose Allow for Claude.':'Claude error'+(c?' ('+c+')':'')+': '+(e?.message||String(e));
+    const em=String(e?.message||e||'');out.innerHTML='<p class="rep err">'+(/429|quota|exhausted/i.test(em)?'The assistant is busy right now. Try again in a minute.':c==='network'?'No connection. Try again.':c==='bad_code'?'This link is not valid. Open your personal link again.':'Could not get an answer. Try again.')+'</p>';
   }
   finally{$('go').disabled=false}
 }
@@ -592,7 +605,7 @@ async function runJob(j){
     await VDB.del(j.id);
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">Turning it into text…'+esc(pics)+'</p>';
     load(true);
-    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');m.textContent=r.text||'Saved. The text will come a bit later.';if(r.status&&/Job Log/.test(r.status))m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
+    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='The text is in the box above. Check it and tap Send.'}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
     const kept=j.kept||memJobs[j.id];
     out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
