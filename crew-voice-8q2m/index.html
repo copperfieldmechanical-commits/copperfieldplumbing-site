@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Copperfield">
 <link rel="apple-touch-icon" href="icon-180.png">
-<style>#say,#vbox{display:none!important}html.crew [data-t="cal"],html.crew [data-t="money"],html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
+<style>#say,#vbox{display:none!important}html.crew [data-t="money"],html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
 <script>// Copperfield Office on the website: talks to Armin's Google script instead of Claude.
 (function(){
 const API='https://script.google.com/macros/s/AKfycbwRlE_QnlPlE0ODUFFwvdvsHGZog75tAHSCN3gdZ9Hknc06e2NfEYcwDDcc_D9DFAWAEA/exec';
@@ -233,6 +233,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <h2>Latest money in and out</h2>
 <div class="list" id="tx"></div>
 <p class="small">From Copperfield | Finances 2026, Transactions tab. Income = rows marked Income. Costs = rows marked Cost, minus refunds (same as the sheet's Monthly summary). Moves between your own accounts, savings and other transfers are left out.</p>
+<h2>This year</h2><div class="grid" id="moneyyr"></div>
 </section>
 <p class="small" id="fresh"></p>
 <button id="reload">Refresh from Sheets</button>
@@ -342,7 +343,8 @@ function render(){
   const m=sum(k=>k===mo),y=sum(k=>k.startsWith(yr));
   const lastM=Object.keys(agg).sort().pop()||mo;
   const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div>'+(sub?'<div class="small">'+sub+'</div>':'')+'</div>';
-  $('moneytot').innerHTML=card('Income this month',m.inc,mo)+card('Costs this month',m.cost,mo)+card('Income '+yr,y.inc,'Jan to now')+card('Costs '+yr,y.cost,'Jan to now')+card('Net '+yr,y.inc-y.cost,'income minus costs')+(lastM!==mo?'<div class="card small">Last month with data in the sheet: <span class="n">'+esc(lastM)+'</span></div>':'');
+  $('moneytot').innerHTML=card('Income this month',m.inc,mo)+card('Costs this month',m.cost,mo)+(lastM!==mo?'<div class="card small">Last month with data in the sheet: <span class="n">'+esc(lastM)+'</span></div>':'');
+  $('moneyyr').innerHTML=card('Income '+yr,y.inc,'Jan to now')+card('Costs '+yr,y.cost,'Jan to now')+card('Net '+yr,y.inc-y.cost,'income minus costs');
   const ks=Object.keys(agg).sort().reverse().slice(0,13),mx=Math.max(1,...ks.map(k=>Math.max(agg[k].inc,agg[k].cost)));
   $('months').innerHTML=ks.map(k=>{const g=agg[k];return '<div class="it"><div class="t n">'+esc(k)+' <span class="small">net '+cad(g.inc-g.cost)+'</span></div><div class="mb"><i style="width:'+(g.inc/mx*100).toFixed(1)+'%;background:var(--ok)"></i></div><div class="small n">In '+cad(g.inc)+'</div><div class="mb"><i style="width:'+(g.cost/mx*100).toFixed(1)+'%;background:var(--cu)"></i></div><div class="small n">Out '+cad(g.cost)+'</div></div>'}).join('');
   window.CF?.drawMoney&&setTimeout(CF.drawMoney,0);$('tx').innerHTML=S.tx.filter(x=>/^(income|cost)$/i.test(x.type)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25).map(x=>'<div class="it"><div class="t n">'+(x.in?'<span style="color:var(--ok)">+'+esc(x.in)+'</span>':'<span>−'+esc(x.out)+'</span>')+'</div><div class="m"><span class="n">'+esc(x.date)+'</span> · <bdi>'+esc(x.cat||x.desc)+'</bdi> · <bdi>'+esc(x.who)+'</bdi></div></div>').join('');
@@ -715,7 +717,7 @@ async function loadCal(){
   if(!mcp)return;calStart=calStart||weekStart(todayISO());
   try{const r=await mcp.callTool(GC,'list_events',{startTime:calStart+'T00:00:00',endTime:isoAdd(calStart,14)+'T00:00:00',orderBy:'startTime',pageSize:150});
     const p=pl(r);CAL=(p?.events||[]).filter(e=>e.status!=='cancelled');$('cmsg').textContent='';
-  }catch(e){CAL=[];$('cmsg').textContent=e?.code==='server_not_connected'||e?.code==='needs_reauth'?'Google Calendar is not connected. Connect it in Claude Settings > Connectors.':'Calendar not loaded yet: '+(e?.code==='not_granted'||e?.code==='approval_required'?'tap Allow when asked, then reopen this tab.':(e?.message||e?.code||e))}
+  }catch(e){CAL=[];$('cmsg').textContent=e?.code==='server_not_connected'||e?.code==='needs_reauth'?'Calendar not loaded yet.':'Calendar not loaded yet: '+(e?.code==='not_granted'||e?.code==='approval_required'?'tap Allow when asked, then reopen this tab.':(e?.message||e?.code||e))}
   renderCal();
 }
 function evCard(e){return '<div class="ev'+tap(()=>evDetail(e))+'><div class="tm">'+(e.start?.date?'All day':esc(tmOf(e.start.dateTime))+'<small>'+esc(tmOf(e.end?.dateTime))+'</small>')+'</div><div><div class="t" dir="auto">'+esc(e.summary||'(no title)')+'</div>'+(e.location?'<div class="m" dir="auto">'+esc(e.location)+'</div>':'')+'</div></div>'}
@@ -736,7 +738,7 @@ function evDetail(e){
   const notes=plain(e.description).slice(0,700);
   const map=e.location&&!/teams|meet\.google|zoom/i.test(e.location)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location):'';
   const open=/^https:\/\/(www\.)?google\.com\/calendar\//.test(e.htmlLink||'')?e.htmlLink:'';
-  openD(e.summary||'Event',kv([['When',when],['Where',e.location||''],['With',who]])+(notes?'<p class="small" style="white-space:pre-line" dir="auto">'+esc(notes)+(plain(e.description).length>700?'…':'')+'</p>':'')+'<div class="btns">'+(map?'<a class="lb pri big" style="text-decoration:none" href="'+esc(map)+'" target="_blank" rel="noopener">📍 Map</a>':'')+(open?'<a class="lb" style="text-decoration:none;color:var(--ink);border-color:var(--line)" href="'+esc(open)+'" target="_blank" rel="noopener">Open in Google Calendar</a>':'')+'</div>');
+  openD(e.summary||'Event',kv([['When',when],['Where',e.location||''],['With',who]])+(notes?'<p class="small" style="white-space:pre-line" dir="auto">'+esc(notes)+(plain(e.description).length>700?'…':'')+'</p>':'')+'<div class="btns">'+(map?'<a class="lb pri big" style="text-decoration:none" href="'+esc(map)+'" target="_blank" rel="noopener">📍 Map</a>':'')+(open?'<a class="lb" style="text-decoration:none;color:var(--ink);border-color:var(--line)" href="'+esc(open)+'" target="_blank" rel="noopener">Open in Google Calendar</a>':'')+'</div>'+(e.sched&&window.CF?.role==='owner'?'<div class="btns"><button class="delx" data-k="sched" data-row="'+e.sched+'" data-at="'+esc(e.schedAt)+'">Delete</button></div>':''));
 }
 $('cweek').addEventListener('click',e=>{const b=e.target.closest('button');if(b){calSel=b.dataset.d;renderCal()}});
 $('cprev').addEventListener('click',()=>{calStart=isoAdd(calStart,-7);calSel='';loadCal()});
@@ -1004,13 +1006,35 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest?.('.delx');if(!b||CF.role!=='owner')return;
   e.preventDefault();e.stopPropagation();
   const d=Object.assign({},b.dataset);
-  const what={clock:'this clock entry'+(d.added?' and the time sheet hours it added':''),shift:'this shift from the time sheet',log:'this job log note'+(d.p&&d.p!=='0'?' and move its '+d.p+' photo(s) to Drive trash':'')}[d.k]||'this';
+  const what={sched:'this scheduled day',clock:'this clock entry'+(d.added?' and the time sheet hours it added':''),shift:'this shift from the time sheet',log:'this job log note'+(d.p&&d.p!=='0'?' and move its '+d.p+' photo(s) to Drive trash':'')}[d.k]||'this';
   if(!confirm('Delete '+what+'?'))return;
   b.disabled=true;b.textContent='Deleting…';
   try{const r=await CF.api('del',d);(window.toast||alert)(r||'Deleted');try{$('detail').hidden=true}catch(x){}
-    try{load(true)}catch(x){}try{CF.clockRefresh&&CF.clockRefresh()}catch(x){}}
+    try{load(true)}catch(x){}try{CF.clockRefresh&&CF.clockRefresh()}catch(x){}try{d.k==='sched'&&loadCal()}catch(x){}}
   catch(err){b.disabled=false;b.textContent='Delete';alert('Not deleted: '+(err?.message||err))}
 },true);
+})();
+</script>
+<script>// Schedule: Armin puts a person on a job for a day; it shows in that person's Calendar tab.
+(function(){
+if(!window.CF||!CF.who)return;
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+CF.who.then(me=>{
+  if(me.role!=='owner')return;
+  const t=document.getElementById('cdaytitle');if(!t)return;
+  t.insertAdjacentHTML('beforebegin','<div class="btns" style="justify-content:flex-end"><button type="button" id="schedbtn" style="min-height:40px;padding:0 12px;font-size:15px">+ Schedule</button></div>');
+  document.getElementById('schedbtn').addEventListener('click',()=>{
+    const jobs=(typeof S!=='undefined'?S.jobs:[]).filter(j=>!/cancel|closed|not won|quote|completed/i.test(j.status)).map(j=>j.job);
+    const day=(typeof calSel!=='undefined'&&calSel)||new Date().toISOString().slice(0,10);
+    openD('Schedule','<label class="fl">Who<select id="sc_w">'+WORKERS.filter(w=>w!=='Armin').map(w=>'<option>'+e(w)+'</option>').join('')+'</select></label><label class="fl">Date<input type="date" id="sc_d" value="'+e(day)+'"></label><label class="fl">Job site<select id="sc_j">'+jobs.map(j=>'<option>'+e(j)+'</option>').join('')+'</select></label><label class="fl">Start<input type="time" id="sc_s" value="07:30"></label><label class="fl">End (optional)<input type="time" id="sc_e"></label><label class="fl">Note (optional)<input id="sc_n" dir="auto"></label><div class="btns"><button class="pri" id="sc_ok">Save</button></div><p class="small" id="sc_msg"></p>');
+  });
+  document.addEventListener('click',async ev=>{
+    if(ev.target.id!=='sc_ok')return;const b=ev.target,m=document.getElementById('sc_msg');b.disabled=true;m.textContent='Saving…';
+    try{await CF.api('schedAdd',{who:document.getElementById('sc_w').value,date:document.getElementById('sc_d').value,job:document.getElementById('sc_j').value,start:document.getElementById('sc_s').value,end:document.getElementById('sc_e').value,note:document.getElementById('sc_n').value});
+      document.getElementById('detail').hidden=true;(window.toast||alert)('Scheduled');try{loadCal()}catch(x){}}
+    catch(err){b.disabled=false;m.textContent='Not saved: '+(err?.message||err)}
+  });
+});
 })();
 </script>
 </body>
