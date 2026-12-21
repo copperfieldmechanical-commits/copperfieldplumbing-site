@@ -971,5 +971,41 @@ CF.who.then(m=>{
 });
 })();
 </script>
+<script>// Clock in / out: a small button in the Time sheet tab. The phone's location must be at a job site.
+(function(){
+if(!window.CF||!CF.who)return;
+const $c=id=>document.getElementById(id);
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const h12=t=>{const [h,m]=String(t).split(':').map(Number);return ((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
+CF.who.then(me=>{
+  const head=document.querySelector('#time .calhead');if(!head)return;
+  head.insertAdjacentHTML('beforeend','<button type="button" id="clockbtn" style="min-height:40px;padding:0 12px;font-size:15px">⏱ Clock in</button>');
+  head.insertAdjacentHTML('afterend','<p class="small" id="clockmsg" dir="auto"></p><div class="list" id="clocklist"></div>');
+  let open=null;
+  async function refresh(){
+    try{const r=await CF.api('clockState');open=r.open;
+      $c('clockbtn').textContent=open?'⏱ Clock out':'⏱ Clock in';
+      if(!$c('clockmsg').dataset.keep)$c('clockmsg').textContent=open?'Clocked in at '+h12(open.at)+' · '+open.job:'';
+      const t=r.today||[];
+      $c('clocklist').innerHTML=me.role==='owner'&&t.length?'<details><summary class="small">Clock today ('+t.length+')</summary>'+t.map(x=>'<div class="it"><div class="t">'+e(x.name)+' · '+(x.dir==='In'?'in':'out')+' '+e(h12(x.at))+'</div><div class="m small"><bdi>'+e(x.job)+'</bdi> · '+e(x.result)+(x.dist!==''?' · '+e(x.dist)+' m':'')+'</div></div>').join('')+'</details>':'';
+    }catch(err){}
+  }
+  $c('clockbtn').addEventListener('click',()=>{
+    const b=$c('clockbtn'),m=$c('clockmsg');if(b.disabled)return;
+    if(!navigator.geolocation){m.textContent='This phone can\'t share its location here.';return}
+    b.disabled=true;m.dataset.keep='1';m.textContent='Checking where you are…';
+    navigator.geolocation.getCurrentPosition(async p=>{
+      try{const r=await CF.api('clock',{dir:open?'out':'in',lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy});
+        m.textContent=(r.ok?'✓ ':'')+r.result+(r.ok&&r.job?' · '+r.job:'');
+      }catch(err){m.textContent='Could not save. Try again.'}
+      b.disabled=false;delete m.dataset.keep;refresh();
+    },err=>{b.disabled=false;delete m.dataset.keep;
+      m.textContent=err.code===1?'Location is off for this app. Allow location for this site in Safari (aA → Website Settings → Location), then try again.':'Could not find your location. Step outside or try again.';
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+  refresh();
+});
+})();
+</script>
 </body>
 </html>
