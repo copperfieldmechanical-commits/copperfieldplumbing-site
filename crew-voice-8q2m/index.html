@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>(function(){var B="1797830219";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1011,8 +1012,6 @@ CF.who.then(me=>{
     let st='';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(x){}
     if(st==='granted')return go();
     if(st==='denied')return pop('<h3 style="margin:0 0 8px">Turn on location</h3>'+steps);
-    let seen=false;try{seen=localStorage.getItem('cfo_loc')==='1'}catch(x){}
-    if(seen)return go();
     const d=pop('<h3 style="margin:0 0 8px">Allow location?</h3><p class="small">Clock in checks that you are at the job site. Your location is only checked when you tap Clock in or Clock out.</p><div class="btns"><button class="pri" id="lpyes">Yes, allow</button><button class="lpno">Not now</button></div>');
     d.querySelector('#lpyes').onclick=()=>{d.remove();go()};
   });
