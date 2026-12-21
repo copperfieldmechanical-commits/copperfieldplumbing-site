@@ -978,9 +978,9 @@ const $c=id=>document.getElementById(id);
 const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const h12=t=>{const [h,m]=String(t).split(':').map(Number);return ((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
 CF.who.then(me=>{
-  const head=document.querySelector('#time .calhead');if(!head)return;
-  head.insertAdjacentHTML('beforeend','<button type="button" id="clockbtn" style="min-height:40px;padding:0 12px;font-size:15px">⏱ Clock in</button>');
-  head.insertAdjacentHTML('afterend','<p class="small" id="clockmsg" dir="auto"></p><div class="list" id="clocklist"></div>');
+  const home=document.getElementById('home'),head=document.querySelector('#time .calhead');if(!home)return;
+  home.insertAdjacentHTML('afterbegin','<div style="display:flex;align-items:center;gap:10px;margin:10px 0 4px"><button type="button" id="clockbtn" style="min-height:40px;padding:0 12px;font-size:15px">⏱ Clock in</button><span class="small" id="clockmsg" dir="auto"></span></div>');
+  if(head)head.insertAdjacentHTML('afterend','<div class="list" id="clocklist"></div>');else home.insertAdjacentHTML('beforeend','<div class="list" id="clocklist"></div>');
   let open=null;
   async function refresh(){
     try{const r=await CF.api('clockState');open=r.open;
