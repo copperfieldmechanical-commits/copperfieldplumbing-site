@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797884320";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797885130";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Copperfield">
 <link rel="apple-touch-icon" href="icon-180.png">
-<style>#say,#vbox{display:none!important}html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
+<style>#say,html.crew #vbox{display:none!important}html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
 <script>// Copperfield Office on the website: talks to Armin's Google script instead of Claude.
 (function(){
 const API='https://script.google.com/macros/s/AKfycbwRlE_QnlPlE0ODUFFwvdvsHGZog75tAHSCN3gdZ9Hknc06e2NfEYcwDDcc_D9DFAWAEA/exec';
@@ -186,7 +186,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div id="status"></div>
 
 <section id="home">
-<div id="vbox"><h2>Voice notes</h2><div class="list" id="vlist"></div></div>
+<div id="vbox"><h2>Saved notes · waiting for you</h2><p class="small">Each note you send stays here until you tap Approve (then Confirm) or Delete.</p><div class="list" id="vlist"></div></div>
 <div id="todaycal" style="display:none"><h2>Today on your calendar</h2><div class="list" id="todayev"></div></div>
 <div id="jnbox" style="display:none"><h2>Job notes</h2><div class="list" id="jnotes"></div></div>
 <h2>On site today</h2>
@@ -324,7 +324,7 @@ function render(){
   $('crew').innerHTML=(lbl?'<p class="small">'+esc(lbl)+'</p>':'')+day.map(shiftLine).join('');$('crew').style.display=$('crew').previousElementSibling.style.display=day.length?'':'none';
   window.CF_todos&&CF_todos();window.CF_mypay&&CF_mypay();
   const vs=S.vn.filter(v=>!/^used/i.test(v.status)).slice(-8).reverse();$('vbox').style.display=vs.length?'block':'none';
-  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(v.at)+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns"><button class="usev" data-r="'+v.row+'">Use this</button><button class="delv" data-r="'+v.row+'">Delete</button></div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
+  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(v.at)+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns"><button class="usev pri" data-r="'+v.row+'">Approve</button><button class="delv" data-r="'+v.row+'">Delete</button></div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
   $('owed').innerHTML=owedCards();$('owed2').innerHTML=owedCards();
   $('active').innerHTML=S.jobs.filter(isActive).map(j=>'<div class="it'+tap(()=>jobDetail(j))+'><div class="t"><bdi>'+esc(j.job)+'</bdi></div><div class="m"><bdi>'+esc(j.status)+'</bdi> · <bdi>'+esc(j.client)+'</bdi></div></div>').join('');
   const open=S.mats.filter(m=>/^no/i.test(m.bought));
@@ -624,7 +624,7 @@ async function runJob(j){
     await VDB.del(j.id);
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
-    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Got it. Getting your plan ready, then tap Confirm.';setTimeout(()=>{const g=$('go');if(g&&!g.disabled)g.click()},300)}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
+    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Got it. Getting your plan ready, then tap Confirm.';rowOf().then(x=>{if(x)usingVoice=x}).catch(()=>{}).finally(()=>{const g=$('go');if(g&&!g.disabled)g.click()})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
     const kept=j.kept||memJobs[j.id];
     out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
@@ -722,7 +722,7 @@ function jobDetail(j){const k=siteKey(j.addr||j.job),sh=S.shifts.filter(x=>siteK
    +(lg.length?'<h3>Job log</h3><div class="list">'+lg.map(l=>'<div class="it"><div class="t n">'+esc(l.date)+'</div><div dir="auto">'+esc(l.note)+'</div></div>').join('')+'</div>':'')
    +(ms.length?'<h3>Materials</h3><div class="list">'+ms.map(m=>'<div class="it"><div class="t">'+esc(m.prod||m.said)+'</div><div class="m">'+esc([m.size,m.qty,m.bought==='No'?'not bought':m.bought].filter(Boolean).join(' · '))+'</div></div>').join('')+'</div>':'')
    +(sh.length?'<h3>Recent shifts here</h3><div class="list">'+sh.slice(0,15).map(x=>'<div class="it"><div class="t n">'+esc(dLbl(x.date))+' · '+esc(x.worker)+'</div><div class="m n">'+esc(x.start)+(x.end?' – '+esc(x.end):'')+' · '+esc(x.hours)+'h</div></div>').join('')+'</div>':''))}
-function voiceDetail(v){openD(v.kind==='video'?'Video job log':'Voice note',kv([['Recorded',v.at],['Status',v.text?'Ready':/^error/i.test(v.status)?'Saved in Drive, not turned into text yet':'Waiting to be turned into text']])+(v.text?'<p dir="auto">'+esc(v.text)+'</p>':'')+'<div class="btns">'+(v.text?'<button class="usev pri" data-r="'+v.row+'">Use this</button>':'')+'<button class="delv" data-r="'+v.row+'">Delete</button></div>')}
+function voiceDetail(v){openD(v.kind==='video'?'Video job log':'Voice note',kv([['Recorded',v.at],['Status',v.text?'Ready':/^error/i.test(v.status)?'Saved in Drive, not turned into text yet':'Waiting to be turned into text']])+(v.text?'<p dir="auto">'+esc(v.text)+'</p>':'')+'<div class="btns">'+(v.text?'<button class="usev pri" data-r="'+v.row+'">Approve</button>':'')+'<button class="delv" data-r="'+v.row+'">Delete</button></div>')}
 // ---- calendar (read-only) ----
 const GC='Google Calendar';let CAL=[],calStart=null,calSel=todayISO();
 const isoAdd=(iso,n)=>{const [y,m,d]=iso.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
