@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797830794";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B="1797830858";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -396,6 +396,7 @@ function describe(a){
 function pics(a){return [...new Set((Array.isArray(a.photos)?a.photos:[]).map(Number).filter(n=>n>=1&&n<=imgs.length))].map(n=>imgs[n-1])}
 function check(a,all){
   const w=[];
+  if(a.type==='shift'&&window.CF?.role!=='owner')return 'Only Armin can change the time sheet. Use Clock in / Clock out.';
   if(a.type==='shift'){
     if(!WORKERS.includes(a.worker))return 'The app only logs Armin, Ali, Sean and Pouyan for now. Tell Claude in chat for partner hours.';
     if(!/^\d{4}-\d\d-\d\d$/.test(a.date||'')||!/^\d\d?:\d\d$/.test(a.start||'')||!/^\d\d?:\d\d$/.test(a.end||''))return 'Date or times are missing.';
@@ -756,7 +757,7 @@ function shiftForm(){
   const sites=[...new Set([...S.shifts.slice().sort((a,b)=>b.t-a.t).map(x=>x.addr),...S.jobs.filter(isActive).map(j=>j.addr)].filter(a=>a&&!/not confirmed|unassigned/i.test(a)))].slice(0,30);
   openD('Add shift','<label class="fl">Who<select id="sf_w">'+WORKERS.map(w=>'<option>'+w+'</option>').join('')+'</select></label><label class="fl">Date<input type="date" id="sf_d" value="'+todayISO()+'"></label><label class="fl">Start<input type="time" id="sf_s" value="09:00"></label><label class="fl">End<input type="time" id="sf_e" value="17:00"></label><label class="fl">Job site<select id="sf_a">'+sites.map(a=>'<option>'+esc(a)+'</option>').join('')+'</select></label><div class="btns"><button class="pri" id="sf_ok">Review</button></div><p class="small">Nothing is saved until you tap Confirm.</p>');
 }
-$('addshift').addEventListener('click',shiftForm);
+$('addshift').addEventListener('click',()=>{if(window.CF?.role==='owner')shiftForm()});
 document.addEventListener('click',e=>{if(e.target.id!=='sf_ok')return;const a={type:'shift',worker:$('sf_w').value,date:$('sf_d').value,start:$('sf_s').value,end:$('sf_e').value,address:$('sf_a').value};
   $('detail').hidden=true;showPlan({reply:'Check this shift, then tap Confirm.',actions:[a]},'Added from the Time sheet tab');scrollTo({top:0,behavior:'smooth'})});
 document.addEventListener('click',async e=>{
