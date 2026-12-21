@@ -323,10 +323,10 @@ function render(){
   $('openmat').innerHTML=open.map(matItem).join('')||'<p class="small">Everything is bought.</p>';
   // jobs
   const js=jobF==='active'?S.jobs.filter(isActive):S.jobs;
-  $('joblist').innerHTML=js.map(j=>{const lg=S.log.filter(l=>l.job===j.job),ms=S.mats.filter(m=>m.job===j.job);return '<details><summary><bdi>'+esc(j.job)+'</bdi> <span class="tag">'+esc(j.status)+'</span></summary><div class="m small"><bdi>'+esc(j.addr)+'</bdi></div><div class="small">Client: <bdi>'+esc(j.client)+'</bdi>'+(j.partner?' · Partner: <bdi>'+esc(j.partner)+'</bdi>':'')+(j.amount?' · Contract: <span class="n">$'+esc(Number(j.amount).toLocaleString('en-US'))+'</span>':'')+'</div><div class="small"><bdi>'+esc(j.notes)+'</bdi></div>'+(lg.length?'<p><b>Notes</b></p>'+lg.map((l,i)=>'<div class="small"><span class="n">'+esc(l.date)+'</span> · <bdi>'+esc(l.note)+'</bdi>'+(l.ids.length?' <button class="play" data-j="'+esc(j.job)+'" data-i="'+i+'">▶ Play ('+l.ids.length+')</button>':'')+'</div>').join(''):'')+(ms.length?'<p><b>Materials</b></p>'+ms.map(matItem).join(''):'')+'</details>'}).join('');
+  $('joblist').innerHTML=js.map(j=>{const lg=S.log.filter(l=>l.job===j.job),ms=S.mats.filter(m=>m.job===j.job);return '<details><summary><bdi>'+esc(j.job)+'</bdi> <span class="tag">'+esc(j.status)+'</span></summary><div class="m small"><bdi>'+esc(j.addr)+'</bdi></div><div class="small">Client: <bdi>'+esc(j.client)+'</bdi>'+(j.partner?' · Partner: <bdi>'+esc(j.partner)+'</bdi>':'')+(j.amount?' · Contract: <span class="n">$'+esc(Number(j.amount).toLocaleString('en-US'))+'</span>':'')+'</div><div class="small"><bdi>'+esc(j.notes)+'</bdi></div>'+(lg.length?'<p><b>Notes</b></p>'+lg.map((l,i)=>'<div class="small"><span class="n">'+esc(l.date)+'</span> · <bdi>'+esc(l.note)+'</bdi>'+(l.ids.length?' <button class="play" data-j="'+esc(j.job)+'" data-i="'+i+'">▶ Play ('+l.ids.length+')</button>':'')+(window.CF?.role==='owner'?' <button class="delx" data-k="log" data-j="'+esc(j.job)+'" data-d="'+esc(l.date)+'" data-n="'+esc(String(l.note).slice(0,120))+'" data-p="'+l.ids.length+'">Delete</button>':'')+'</div>').join(''):'')+(ms.length?'<p><b>Materials</b></p>'+ms.map(matItem).join(''):'')+'</details>'}).join('');
   // time
   {const ws=weekStart(todayISO()),[y,m,d]=ws.split('-').map(Number),t0=new Date(y,m-1,d).getTime();
-   const rows=WORKERS.map(w=>{const x=S.shifts.filter(s=>s.worker===w&&s.t>=t0);return [w,x.length,x.reduce((a,s)=>a+(+s.hours||0),0),x.reduce((a,s)=>a+money(s.amt),0)]});
+   const rows=(window.CF?.role&&CF.role!=='owner'?[CF.name]:WORKERS).map(w=>{const x=S.shifts.filter(s=>s.worker===w&&s.t>=t0);return [w,x.length,x.reduce((a,s)=>a+(+s.hours||0),0),x.reduce((a,s)=>a+money(s.amt),0)]});
    $('wkt').textContent='This week (from '+new Date(t0).toLocaleDateString('en-US',{month:'short',day:'numeric'})+')';
    $('wktable').innerHTML='<thead><tr><th>Who</th><th>Days</th><th>Hours</th><th>Earned</th></tr></thead><tbody>'+rows.map(r=>'<tr class="tapit" data-x="'+(REG.push(()=>workerDetail(S.emp.find(e=>e.name===r[0])||{name:r[0],rate:'',owed:'',status:''}))-1)+'"><td>'+esc(r[0])+'</td><td class="n">'+r[1]+'</td><td class="n">'+r[2].toFixed(2)+'</td><td class="n">'+cad(r[3])+'</td></tr>').join('')+'</tbody>';}
   $('wf').innerHTML=['all',...WORKERS].map(w=>'<button data-w="'+w+'" class="'+(w===wsel?'on':'')+'">'+(w==='all'?'All':w)+'</button>').join('');
@@ -664,7 +664,7 @@ $('dclose').addEventListener('click',()=>{$('detail').hidden=true});
 $('detail').addEventListener('click',e=>{if(e.target.id==='detail')$('detail').hidden=true});
 document.addEventListener('click',e=>{const t=e.target.closest?.('.tapit');if(!t||e.target.closest('button'))return;const f=REG[+t.dataset.x];if(f)f()});
 const siteKey=a=>String(a||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ').slice(0,2).join(' ');
-function shiftDetail(s){openD(s.worker+' · '+s.date,kv([['Date',s.date],['Worker',s.worker],['Start',s.start],['End',s.end],['Site',s.addr],['Hours',s.hours],['Rate',s.rate],['Earned',s.amt]]))}
+function shiftDetail(s){openD(s.worker+' · '+s.date,kv([['Date',s.date],['Worker',s.worker],['Start',s.start],['End',s.end],['Site',s.addr],['Hours',s.hours],['Rate',s.rate],['Earned',s.amt]])+(window.CF?.role==='owner'&&s.worker!=='Ali'?'<div class="btns"><button class="delx" data-k="shift" data-w="'+esc(s.worker)+'" data-d="'+esc(s.date)+'" data-s="'+esc(s.start)+'" data-e="'+esc(s.end)+'">Delete</button></div>':''))}
 function workerDetail(e){const sh=S.shifts.filter(x=>x.worker===e.name).sort((a,b)=>b.t-a.t);const hrs=sh.reduce((a,x)=>a+(+x.hours||0),0);
   openD(e.name,kv([['Rate',e.rate],['Owed now',e.owed],['Status',e.status],['Shifts logged',String(sh.length)],['Hours logged',hrs.toFixed(2)]])+'<h3>Latest shifts</h3><div class="list">'+sh.slice(0,25).map(x=>'<div class="it"><div class="t n">'+esc(x.date)+' · '+esc(x.start)+(x.end?' – '+esc(x.end):'')+'</div><div class="m"><bdi>'+esc(x.addr)+'</bdi> · <span class="n">'+esc(x.hours)+'h · '+esc(x.amt)+'</span></div></div>').join('')+'</div>')}
 let curMat=null,tt=null;
@@ -975,7 +975,7 @@ CF.who.then(me=>{
       $c('clockbtn').textContent=open?'⏱ Clock out':'⏱ Clock in';
       if(!$c('clockmsg').dataset.keep)$c('clockmsg').textContent=open?'Clocked in at '+h12(open.at)+' · '+open.job:'';
       const t=r.today||[];
-      $c('clocklist').innerHTML=me.role==='owner'&&t.length?'<details><summary class="small">Clock today ('+t.length+')</summary>'+t.map(x=>'<div class="it"><div class="t">'+e(x.name)+' · '+(x.dir==='In'?'in':'out')+' '+e(h12(x.at))+'</div><div class="m small"><bdi>'+e(x.job)+'</bdi> · '+e(x.result)+(x.dist!==''?' · '+e(x.dist)+' m':'')+'</div></div>').join('')+'</details>':'';
+      $c('clocklist').innerHTML=me.role==='owner'&&t.length?'<details><summary class="small">Clock today ('+t.length+')</summary>'+t.map(x=>'<div class="it"><div class="t">'+e(x.name)+' · '+(x.dir==='In'?'in':'out')+' '+e(h12(x.at))+'</div><div class="m small"><bdi>'+e(x.job)+'</bdi> · '+e(x.result)+(x.dist!==''?' · '+e(x.dist)+' m':'')+'</div><button class="delx" data-k="clock" data-row="'+e(x.row)+'" data-at="'+e(x.full)+'"'+(/^Added to the time sheet/.test(x.result)?' data-added="1"':'')+'>Delete</button></div>').join('')+'</details>':'';
     }catch(err){}
   }
   $c('clockbtn').addEventListener('click',()=>{
@@ -991,8 +991,26 @@ CF.who.then(me=>{
       m.textContent=err.code===1?'Location is off for this app. Allow location for this site in Safari (aA → Website Settings → Location), then try again.':'Could not find your location. Step outside or try again.';
     },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
   });
-  refresh();
+  CF.clockRefresh=refresh;refresh();
 });
+})();
+</script>
+<script>// Delete (owner only, with a confirm tap): clock entries, time sheet shifts, job log notes (their photos go to Drive trash).
+// Crew see only their own name in the Time sheet.
+(function(){
+if(!window.CF||!CF.who)return;
+const st=document.createElement('style');st.textContent='html.crew #wf{display:none!important}.delx{min-height:30px;padding:0 10px;font-size:13px;margin-left:6px}';document.head.appendChild(st);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest?.('.delx');if(!b||CF.role!=='owner')return;
+  e.preventDefault();e.stopPropagation();
+  const d=Object.assign({},b.dataset);
+  const what={clock:'this clock entry'+(d.added?' and the time sheet hours it added':''),shift:'this shift from the time sheet',log:'this job log note'+(d.p&&d.p!=='0'?' and move its '+d.p+' photo(s) to Drive trash':'')}[d.k]||'this';
+  if(!confirm('Delete '+what+'?'))return;
+  b.disabled=true;b.textContent='Deleting…';
+  try{const r=await CF.api('del',d);(window.toast||alert)(r||'Deleted');try{$('detail').hidden=true}catch(x){}
+    try{load(true)}catch(x){}try{CF.clockRefresh&&CF.clockRefresh()}catch(x){}}
+  catch(err){b.disabled=false;b.textContent='Delete';alert('Not deleted: '+(err?.message||err))}
+},true);
 })();
 </script>
 </body>
