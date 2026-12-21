@@ -738,7 +738,7 @@ function evDetail(e){
   const notes=plain(e.description).slice(0,700);
   const map=e.location&&!/teams|meet\.google|zoom/i.test(e.location)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location):'';
   const open=/^https:\/\/(www\.)?google\.com\/calendar\//.test(e.htmlLink||'')?e.htmlLink:'';
-  openD(e.summary||'Event',kv([['When',when],['Where',e.location||''],['With',who]])+(notes?'<p class="small" style="white-space:pre-line" dir="auto">'+esc(notes)+(plain(e.description).length>700?'…':'')+'</p>':'')+'<div class="btns">'+(map?'<a class="lb pri big" style="text-decoration:none" href="'+esc(map)+'" target="_blank" rel="noopener">📍 Map</a>':'')+(open?'<a class="lb" style="text-decoration:none;color:var(--ink);border-color:var(--line)" href="'+esc(open)+'" target="_blank" rel="noopener">Open in Google Calendar</a>':'')+'</div>'+(e.sched&&window.CF?.role==='owner'?'<div class="btns"><button class="delx" data-k="sched" data-row="'+e.sched+'" data-at="'+esc(e.schedAt)+'">Delete</button></div>':''));
+  openD(e.summary||'Event',kv([['When',when],['Where',e.location||''],['With',who]])+(notes?'<p class="small" style="white-space:pre-line" dir="auto">'+esc(notes)+(plain(e.description).length>700?'…':'')+'</p>':'')+'<div class="btns">'+(map?'<a class="lb pri big" style="text-decoration:none" href="'+esc(map)+'" target="_blank" rel="noopener">📍 Map</a>':'')+(open?'<a class="lb" style="text-decoration:none;color:var(--ink);border-color:var(--line)" href="'+esc(open)+'" target="_blank" rel="noopener">Open in Google Calendar</a>':'')+'</div>'+(e.sched&&window.CF?.role==='owner'?'<div class="btns"><button class="delx" data-k="sched" data-row="'+e.sched+'" data-at="'+esc(e.schedAt)+'">Delete</button></div>':'')+(/^w\d/.test(String(e.id||''))?'<div class="btns"><button class="dayrep" data-d="'+esc(dayOfEv(e))+'" data-a="'+esc(e.location||'')+'">📋 Day report</button></div>':''));
 }
 $('cweek').addEventListener('click',e=>{const b=e.target.closest('button');if(b){calSel=b.dataset.d;renderCal()}});
 $('cprev').addEventListener('click',()=>{calStart=isoAdd(calStart,-7);calSel='';loadCal()});
@@ -1036,6 +1036,15 @@ CF.who.then(me=>{
   });
 });
 })();
+// Day report: that day's job log for the site, opened only when tapped
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest?.('.dayrep');if(!b||typeof S==='undefined')return;
+  const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const k=siteKey(b.dataset.a),day=b.dataset.d;
+  const jobsHere=S.jobs.filter(j=>siteKey(j.addr||j.job)===k||siteKey(j.job)===k).map(j=>j.job);
+  const items=[];jobsHere.forEach(j=>{S.log.filter(l=>l.job===j).forEach((l,i)=>{if(String(l.date).slice(0,10)===day)items.push({j,l,i})})});
+  openD('Day report · '+day,'<p class="small"><bdi>'+e(jobsHere[0]||b.dataset.a)+'</bdi></p>'+(items.length?'<div class="list">'+items.map(x=>'<div class="it"><div dir="auto">'+e(x.l.note)+'</div>'+(x.l.ids.length?'<div class="btns"><button class="play" data-j="'+e(x.j)+'" data-i="'+x.i+'">▶ Photos ('+x.l.ids.length+')</button></div>':'')+'</div>').join('')+'</div>':'<p class="small">No job log for this day yet.</p>'));
+});
 </script>
 </body>
 </html>
