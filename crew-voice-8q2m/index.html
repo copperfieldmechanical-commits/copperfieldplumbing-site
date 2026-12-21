@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797886435";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797887163";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -566,7 +566,7 @@ async function upload(title,blob,type){return {id:await putFile(title,blob,type)
 const VDB={db:null,
   async open(){if(this.db)return this.db;this.db=await new Promise((r,j)=>{const q=indexedDB.open('cf-office',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});return this.db},
   async tx(mode,fn){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('rec',mode),q=fn(t.objectStore('rec'));t.oncomplete=()=>r(q?.result);t.onerror=()=>j(t.error);t.onabort=()=>j(t.error)})},
-  async put(x){memJobs[x.id]=x;try{await this.tx('readwrite',s=>s.put(x));return true}catch(e){return false}},
+  async put(x){memJobs[x.id]=x;try{await Promise.race([this.tx('readwrite',s=>s.put(x)),new Promise((_,j)=>setTimeout(()=>j('slow'),5000))]);return true}catch(e){return false}},
   async del(id){delete memJobs[id];try{await this.tx('readwrite',s=>s.delete(id))}catch(e){}},
   async all(){let a=[];try{a=await this.tx('readonly',s=>s.getAll())||[]}catch(e){}const ids=new Set(a.map(x=>x.id));return a.concat(Object.values(memJobs).filter(x=>!ids.has(x.id)))}};
 const vStamp=()=>new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(/[, :]+/g,'-');
@@ -574,7 +574,7 @@ async function sendVoice(file,kind,raw){
   const out=$('out');out.style.display='block';
   if(vRunning){out.innerHTML='<p class="rep">Still sending the last recording. Wait until it says Saved ✓.</p>';return}
   let blob=null,dur=0,ext='wav',type='audio/wav';
-  out.textContent='Getting the sound from your recording…';
+  out.textContent='Getting the sound from your recording…';window.CF_pendItem&&CF_pendItem(kind,'Sending… keep this screen open');try{const c=JSON.parse(localStorage.getItem('cf_rec')||'null');if(c){c.step='sending';localStorage.setItem('cf_rec',JSON.stringify(c))}}catch(e){}
   if(!raw)try{const w=await toWav(file);blob=w.blob;dur=w.dur}catch(e){blob=null}
   if(!blob){blob=file;type=file.type||'video/quicktime';ext=(String(file.name||'').split('.').pop()||'mov').toLowerCase()}
   if(blob.size>(kind==='video'?150e6:28e6)){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about '+(kind==='video'?'3 minutes':'1 minute')+'.</p>';return}
@@ -621,12 +621,13 @@ async function runJob(j){
         pics=ids.length<fs.length?' Some pictures could not be added.':''}
       catch(e){pics=' The pictures could not be added, but the sound is saved.'}
     }
-    await VDB.del(j.id);
+    await VDB.del(j.id);window.CF_pendDone&&CF_pendDone();
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
     window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Got it. Doing it now…';rowOf().then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{}).finally(()=>{const g=$('go');if(g&&!g.disabled)g.click()})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
     const kept=j.kept||memJobs[j.id];
+    window.CF_pendItem&&CF_pendItem(j.kind,'Not sent yet (stopped at: '+step+'). '+(e?.message||e?.code||'')+' Tap Send now below.',1);try{localStorage.removeItem('cf_rec')}catch(x){}
     out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
   }finally{vRunning=false;try{lock?.release?.()}catch(e){}}
 }
@@ -908,10 +909,11 @@ const btn = document.getElementById('camBtn'); if (!btn) return;
 const css = document.createElement('style');
 css.textContent = '#cam{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}#cam video{flex:1;width:100%;object-fit:cover;min-height:0}#cam .bar{display:flex;gap:10px;align-items:center;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#111;color:#fff;font:16px system-ui}#cam .bar b{flex:1}#cam button{font:600 17px system-ui;border:0;border-radius:12px;padding:14px 18px}#cam .go{background:#c0392b;color:#fff}#cam .no{background:#333;color:#ddd}#cam .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e74c3c;margin-right:6px;animation:cfb 1s infinite}@keyframes cfb{50%{opacity:.2}}';
 document.head.appendChild(css);
-function gray(v, w, h) { const c = gray.c || (gray.c = document.createElement('canvas')); c.width = w; c.height = h; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(v, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h); for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10; return g; }
+function gray(v, w, h) { gray.m = gray.m || {}; let c = gray.m[w]; if (!c) { c = gray.m[w] = document.createElement('canvas'); c.width = w; c.height = h; } const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(v, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h); for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10; return g; }
 function sharp(g, w, h) { let s = 0, n = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]; s += l * l; n++; } return s / n; }
 function diff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
-function jpeg(v) { const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.72)); }
+// one canvas, reused: iPhone Safari closes the page when too many canvases pile up
+function jpeg(v) { const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), c = jpeg.c || (jpeg.c = document.createElement('canvas')), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k); if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.72)); }
 btn.addEventListener('click', async () => {
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia || !window.MediaRecorder) { micBlocked('no camera access'); return; }
@@ -952,7 +954,8 @@ btn.addEventListener('click', async () => {
     sendVoice(new File([blob], 'report.' + ext, {type}), 'video', true);
   };
   box.querySelector('.go').onclick = stop;
-  box.querySelector('.no').onclick = () => { cancel = true; stop(); };
+  box.querySelector('.no').onclick = () => { cancel = true; try { localStorage.removeItem('cf_rec'); } catch (e) {} stop(); };
+  try { localStorage.setItem('cf_rec', JSON.stringify({at: new Date().toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit'}), kind: 'video'})); } catch (e) {}
   mr.start(1000);
 });
 })();
@@ -1247,6 +1250,22 @@ document.addEventListener('click',async e=>{
     if(window.load)load(true);else location.reload();
   }catch(err){b.disabled=false;b.textContent='Not done: '+(err&&(err.message||err.code)||'')}
 },true);
+})();
+</script>
+<script>// Owner list: a note shows the moment he taps Send, and a lost recording is never silent.
+(function(){
+let item=null;
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function put(){const l=document.getElementById('vlist'),b=document.getElementById('vbox');if(!l||!item)return;if(b)b.style.display='block';
+  let d=document.getElementById('cfpend');if(!d){d=document.createElement('div');d.id='cfpend';d.className='it';l.prepend(d)}
+  d.innerHTML='<div class="t">'+E(item.kind==='video'?'Video':'Voice note')+' <span class="small n">'+E(item.at||'')+'</span></div><div class="m'+(item.err?' err':'')+'">'+E(item.msg)+'</div>'+(item.err?'<div class="btns"><button class="pri cfpok">OK</button></div>':'')}
+window.CF_pendItem=function(kind,msg,err,at){item={kind,msg,err:!!err,at:at||new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'})};put()};
+window.CF_pendDone=function(){item=null;try{localStorage.removeItem('cf_rec')}catch(e){}const d=document.getElementById('cfpend');if(d)d.remove()};
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.cfpok'))CF_pendDone()});
+const go=()=>{const l=document.getElementById('vlist');if(!l)return setTimeout(go,800);new MutationObserver(()=>{if(item&&!document.getElementById('cfpend'))put()}).observe(l,{childList:true});
+  let r=null;try{r=JSON.parse(localStorage.getItem('cf_rec')||'null')}catch(e){}
+  if(r&&!item)CF_pendItem(r.kind||'video','This did not reach me: the phone closed the page before it was sent. If it is not under "not saved yet", please record it again.',1,r.at)};
+go();
 })();
 </script>
 </body>
