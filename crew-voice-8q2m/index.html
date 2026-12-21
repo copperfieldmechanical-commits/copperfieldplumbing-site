@@ -972,10 +972,17 @@ CF.who.then(me=>{
   home.insertAdjacentHTML('afterbegin','<div style="display:flex;align-items:center;gap:10px;margin:10px 0 4px"><button type="button" id="clockbtn" style="min-height:40px;padding:0 12px;font-size:15px">⏱ Clock in</button><span class="small" id="clockmsg" dir="auto"></span></div>');
   if(head)head.insertAdjacentHTML('afterend','<div class="list" id="clocklist"></div>');else home.insertAdjacentHTML('beforeend','<div class="list" id="clocklist"></div>');
   let open=null;
+  // running time since clock in (hours:minutes), from the server's clock-in time, so it survives reopening the app
+  const nowMin=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Toronto',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':');return (+p[0])*60+(+p[1])};
+  function tick(){const m=$c('clockmsg');if(!m||m.dataset.keep)return;
+    if(!open){m.textContent='';return}
+    const p=String(open.at).split(':'),d=Math.max(0,nowMin()-((+p[0])*60+(+p[1])));
+    m.innerHTML='<b class="n">'+Math.floor(d/60)+':'+String(d%60).padStart(2,'0')+'</b> · in at '+e(h12(open.at))+' · <bdi>'+e(open.job)+'</bdi>'}
+  setInterval(tick,20000);
   async function refresh(){
     try{const r=await CF.api('clockState');open=r.open;
       $c('clockbtn').textContent=open?'⏱ Clock out':'⏱ Clock in';
-      if(!$c('clockmsg').dataset.keep)$c('clockmsg').textContent=open?'Clocked in at '+h12(open.at)+' · '+open.job:'';
+      tick();
       const t=r.today||[];
       $c('clocklist').innerHTML=me.role==='owner'&&t.length?'<details><summary class="small">Clock today ('+t.length+')</summary>'+t.map(x=>'<div class="it"><div class="t">'+e(x.name)+' · '+(x.dir==='In'?'in':'out')+' '+e(h12(x.at))+'</div><div class="m small"><bdi>'+e(x.job)+'</bdi> · '+e(x.result)+(x.dist!==''?' · '+e(x.dist)+' m':'')+'</div><button class="delx" data-k="clock" data-row="'+e(x.row)+'" data-at="'+e(x.full)+'"'+(/^Added to the time sheet/.test(x.result)?' data-added="1"':'')+'>Delete</button></div>').join('')+'</details>':'';
     }catch(err){}
