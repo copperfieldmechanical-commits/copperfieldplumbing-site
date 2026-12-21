@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797882877";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797883188";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1164,9 +1164,10 @@ document.addEventListener('click',async e=>{
 // Money tab, crew pay: Coming your way (pending), received this month, this year, since they started.
 // Crew see only their own (their rows are the only ones the server sends them); Armin sees a card set for each person.
 let payRows=null;
-window.CF_mypay=async function(){
+window.CF_mypay=async function(){try{await mypay0()}catch(e){const b=document.getElementById('mypaybox'),g=document.getElementById('mypay');if(b&&g){b.style.display='';g.innerHTML='<p class="small">Money could not show: '+String(e&&e.message||e).replace(/</g,'')+'</p>'}}};
+async function mypay0(){
   const box=document.getElementById('mypaybox'),g=document.getElementById('mypay');if(!box||!g)return;
-  if(!window.CF||!CF.role||typeof S==='undefined'){setTimeout(window.CF_mypay,1500);return}
+  if(!window.CF||!CF.role||typeof S==='undefined'){window._mpT=(window._mpT||0)+1;if(window._mpT>10)throw new Error((!window.CF?'no CF':!CF.role?'no role':'no data')+', open the app again');setTimeout(window.CF_mypay,1500);return}
   const own=CF.role==='owner';
   if(!own){const ow=document.getElementById('owed');if(ow){ow.style.display='none';const h=ow.previousElementSibling;if(h&&h.tagName==='H2')h.style.display='none'}}
   let payErr='';
@@ -1176,6 +1177,7 @@ window.CF_mypay=async function(){
     if(draw0===null)payRows=[];
   }
   payErr=window.CF_mypay_err||'';
+  if(!Array.isArray(payRows))payRows=[];
   const n=x=>Number(String(x||'').replace(/[^0-9.-]/g,''))||0,f=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const now=new Date(),ym=now.toLocaleDateString('en-CA',{timeZone:'America/Toronto'}).slice(0,7),yr=ym.slice(0,4),mon=now.toLocaleDateString('en-US',{month:'long',timeZone:'America/Toronto'});
   const fd=d=>{const p=String(d).split('-');return p.length===3?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+(+p[2])+', '+p[0]:d};
@@ -1189,7 +1191,7 @@ window.CF_mypay=async function(){
     g.innerHTML=ppl.map(p=>'<h3 style="margin:14px 0 6px"><bdi>'+p+'</bdi> <span class="small">(what '+p+' sees)</span></h3><div class="grid">'+cards(p)+'</div>').join('');}
   else{box.querySelector('h2').textContent='My money';g.innerHTML=cards(CF.name)+(payErr?'<p class="small">Payments could not load ('+payErr+'). Tap Refresh from Sheets.</p>':'')}
   box.style.display='';
-};
+}
 // Crew: the first time they open Calendar without a connected Google email, ask them to connect it (for schedule alerts). No password ever goes through the app.
 (function(){
   let shown=false;
