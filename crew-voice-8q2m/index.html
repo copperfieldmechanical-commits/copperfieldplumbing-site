@@ -926,7 +926,7 @@ btn.addEventListener('click', async () => {
 });
 })();
 </script>
-<script>// Owner only: find and open any file in the Copperfield Google Drive, and see the money split and rows to check.
+<script>// Owner only: money split (company BMO / Armin RBC) and rows to check.
 (function(){
 if(!window.CF||!CF.who)return;
 const $f=id=>document.getElementById(id);
@@ -934,18 +934,6 @@ const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const kind=m=>/folder/.test(m)?'📁':/spreadsheet/.test(m)?'📊':/document/.test(m)?'📄':/presentation/.test(m)?'📽':/pdf/.test(m)?'📕':/image/.test(m)?'🖼':/video|audio/.test(m)?'🎞':'📎';
 CF.who.then(m=>{
   if(m.role!=='owner')return;
-  // Files, on Home
-  const home=$f('home');
-  if(home){
-    home.insertAdjacentHTML('beforeend','<h2>Files</h2><div class="btns"><input id="fq" type="search" placeholder="Find a file in your Drive" dir="auto" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit"><button class="pri" id="fgo">Find</button></div><div class="list" id="flist"><p class="small">Loading your latest files…</p></div>');
-    let n=0;
-    async function find(){const my=++n,q=$f('fq').value.trim();$f('flist').innerHTML='<p class="small">Looking…</p>';
-      try{const r=await CF.api('driveList',{q});if(my!==n)return;
-        $f('flist').innerHTML=r.length?r.map(x=>'<div class="it"><div class="t"><a href="'+e(x.url)+'" target="_blank" rel="noopener"><bdi>'+kind(x.mime)+' '+e(x.name)+'</bdi></a></div><div class="m small n">'+e(x.updated)+'</div></div>').join(''):'<p class="small">Nothing found'+(q?' for "'+e(q)+'"':'')+'.</p>';
-      }catch(err){if(my===n)$f('flist').innerHTML='<p class="small">Could not read your Drive right now. Try again.</p>'}}
-    $f('fgo').onclick=find;$f('fq').addEventListener('keydown',ev=>{if(ev.key==='Enter')find()});
-    find();
-  }
   // Money: company (BMO) and Armin (RBC) this month, and rows that need a look
   const money=$f('money');
   if(money){
