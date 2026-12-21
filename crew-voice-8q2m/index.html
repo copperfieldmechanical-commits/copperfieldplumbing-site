@@ -987,18 +987,34 @@ CF.who.then(me=>{
       $c('clocklist').innerHTML=me.role==='owner'&&t.length?'<details><summary class="small">Clock today ('+t.length+')</summary>'+t.map(x=>'<div class="it"><div class="t">'+e(x.name)+' · '+(x.dir==='In'?'in':'out')+' '+e(h12(x.at))+'</div><div class="m small"><bdi>'+e(x.job)+'</bdi> · '+e(x.result)+(x.dist!==''?' · '+e(x.dist)+' m':'')+'</div><button class="delx" data-k="clock" data-row="'+e(x.row)+'" data-at="'+e(x.full)+'"'+(/^Added to the time sheet/.test(x.result)?' data-added="1"':'')+'>Delete</button></div>').join('')+'</details>':'';
     }catch(err){}
   }
-  $c('clockbtn').addEventListener('click',()=>{
-    const b=$c('clockbtn'),m=$c('clockmsg');if(b.disabled)return;
-    if(!navigator.geolocation){m.textContent='This phone can\'t share its location here.';return}
+  // location: a friendly popup first, then the phone's own Allow question; if it was turned off, show how to turn it on
+  const pop=(html)=>{let d=document.getElementById('locpop');if(!d){d=document.createElement('div');d.id='locpop';d.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';document.body.appendChild(d);d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('.lpno'))d.remove()})}
+    d.innerHTML='<div style="background:var(--card,#fff);color:inherit;max-width:480px;width:100%;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.2)">'+html+'</div>';return d};
+  const steps='<p class="small">Location is turned off for this app. To turn it on:</p><ol class="small" style="margin:6px 0 10px 18px;padding:0"><li>In Safari, tap <b>aA</b> (or the page menu) next to the address.</li><li>Tap <b>Website Settings</b> → <b>Location</b> → <b>Allow</b>.</li><li>If it still won\'t ask: iPhone <b>Settings</b> → <b>Privacy & Security</b> → <b>Location Services</b> → <b>Safari Websites</b> → <b>While Using</b>.</li></ol><p class="small">Then tap Clock in again.</p><div class="btns"><button class="pri lpno">OK</button></div>';
+  function go(){
+    const b=$c('clockbtn'),m=$c('clockmsg');
     b.disabled=true;m.dataset.keep='1';m.textContent='Checking where you are…';
     navigator.geolocation.getCurrentPosition(async p=>{
+      try{localStorage.setItem('cfo_loc','1')}catch(x){}
       try{const r=await CF.api('clock',{dir:open?'out':'in',lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy});
         m.textContent=(r.ok?'✓ ':'')+r.result+(r.ok&&r.job?' · '+r.job:'');
       }catch(err){m.textContent='Could not save. Try again.'}
       b.disabled=false;delete m.dataset.keep;refresh();
     },err=>{b.disabled=false;delete m.dataset.keep;
-      m.textContent=err.code===1?'Location is off for this app. Allow location for this site in Safari (aA → Website Settings → Location), then try again.':'Could not find your location. Step outside or try again.';
+      if(err.code===1){m.textContent='Location is off for this app.';pop('<h3 style="margin:0 0 8px">Turn on location</h3>'+steps)}
+      else m.textContent='Could not find your location. Step outside or try again.';
     },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  }
+  $c('clockbtn').addEventListener('click',async()=>{
+    const b=$c('clockbtn'),m=$c('clockmsg');if(b.disabled)return;
+    if(!navigator.geolocation){m.textContent='This phone can\'t share its location here.';return}
+    let st='';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(x){}
+    if(st==='granted')return go();
+    if(st==='denied')return pop('<h3 style="margin:0 0 8px">Turn on location</h3>'+steps);
+    let seen=false;try{seen=localStorage.getItem('cfo_loc')==='1'}catch(x){}
+    if(seen)return go();
+    const d=pop('<h3 style="margin:0 0 8px">Allow location?</h3><p class="small">Clock in checks that you are at the job site. Your location is only checked when you tap Clock in or Clock out.</p><div class="btns"><button class="pri" id="lpyes">Yes, allow</button><button class="lpno">Not now</button></div>');
+    d.querySelector('#lpyes').onclick=()=>{d.remove();go()};
   });
   CF.clockRefresh=refresh;refresh();
 });
