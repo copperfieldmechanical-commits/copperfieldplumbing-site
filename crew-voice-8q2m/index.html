@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797882299";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797882583";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1161,27 +1161,27 @@ document.addEventListener('click',async e=>{
       if(urls.length&&typeof play==='function')play(urls,r.text)}catch(err){}finally{p.disabled=false;p.textContent='📷'}}
 });
 })();
-// Crew only (Money tab): their own money. Pending, this month, this year, since they started, total paid. Only their own rows reach the phone.
+// Money tab, crew pay: Coming your way (pending), received this month, this year, since they started.
+// Crew see only their own (their rows are the only ones the server sends them); Armin sees a card set for each person.
 let payRows=null;
 window.CF_mypay=async function(){
   const box=document.getElementById('mypaybox'),g=document.getElementById('mypay');if(!box||!g)return;
-  if(!window.CF||!CF.role){setTimeout(window.CF_mypay,1500);return}
-  if(CF.role==='owner'||typeof S==='undefined'){box.style.display='none';return}
-  const ow=document.getElementById('owed');if(ow){ow.style.display='none';const h=ow.previousElementSibling;if(h&&h.tagName==='H2')h.style.display='none'}
-  if(payRows===null){try{const r=await CF.api('get',{id:'BJM',range:'Crew Pay!A2:E500'});payRows=Array.isArray(r)?r:(r&&r.values)||[]}catch(e){payRows=[]}}
-  const me=CF.name,sh=(S.shifts||[]).filter(s=>!me||s.worker===me),n=x=>Number(String(x||'').replace(/[^0-9.-]/g,''))||0;
-  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
-  let mo=0,yr=0,all=0;sh.forEach(s=>{const a=n(s.amt),d=new Date(s.t);all+=a;if(d.getFullYear()===y){yr+=a;if(d.getMonth()===m)mo+=a}});
-  const mine=payRows.filter(r=>r[1]===me),paid=mine.filter(r=>!/^started/i.test(r[3]||'')).reduce((a,r)=>a+n(r[2]),0),st=(mine.find(r=>/^started/i.test(r[3]||''))||[])[0]||'';
-  const e=(S.emp||[]).find(x=>!me||x.name===me),f=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(!window.CF||!CF.role||typeof S==='undefined'){setTimeout(window.CF_mypay,1500);return}
+  const own=CF.role==='owner';
+  if(!own){const ow=document.getElementById('owed');if(ow){ow.style.display='none';const h=ow.previousElementSibling;if(h&&h.tagName==='H2')h.style.display='none'}}
+  if(payRows===null){try{const r=await CF.api('get',{id:'BJM',range:'Crew Pay!A2:E1000'});payRows=Array.isArray(r)?r:(r&&r.values)||[]}catch(e){payRows=[]}}
+  const n=x=>Number(String(x||'').replace(/[^0-9.-]/g,''))||0,f=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const now=new Date(),ym=now.toLocaleDateString('en-CA',{timeZone:'America/Toronto'}).slice(0,7),yr=ym.slice(0,4),mon=now.toLocaleDateString('en-US',{month:'long',timeZone:'America/Toronto'});
   const fd=d=>{const p=String(d).split('-');return p.length===3?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+(+p[2])+', '+p[0]:d};
-  const first=sh.length?new Date(Math.min(...sh.map(s=>s.t))):null;
   const c=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+v+'</div>'+(sub?'<div class="small">'+sub+'</div>':'')+'</div>';
-  g.innerHTML=c('Coming your way',e?String(e.owed):'$0.00','next payment')+
-    c(now.toLocaleDateString('en-US',{month:'long'}),f(mo),'earned so far')+
-    c(String(y),f(yr),'earned this year')+
-    c('Since you started',f(all),(st?'started '+fd(st):'')+(first&&st&&new Date(st+'T12:00:00')<first?' · hours from '+first.toLocaleDateString('en-US',{month:'short',day:'numeric'}):''))+
-    c('Total paid to you',f(paid),st?'since '+fd(st):'');
+  const cards=who=>{const mine=payRows.filter(r=>r[1]===who),st=(mine.find(r=>/^started/i.test(r[3]||''))||[])[0]||'',pays=mine.filter(r=>!/^started/i.test(r[3]||'')&&(!st||String(r[0])>=st));
+    const sum=fn=>pays.filter(r=>fn(String(r[0]))).reduce((a,r)=>a+n(r[2]),0),e=(S.emp||[]).find(x=>x.name===who);
+    return c('Coming your way',e?String(e.owed):'$0.00','next payment')+c('Received in '+mon,f(sum(d=>d.slice(0,7)===ym)),'')+c('Received in '+yr,f(sum(d=>d.slice(0,4)===yr)),'')+c('Received since you started',f(sum(()=>true)),st?'since '+fd(st):'')};
+  if(own){const ppl=[...new Set(payRows.map(r=>r[1]).filter(Boolean))];
+    box.querySelector('h2').textContent='Crew pay';
+    g.className='';
+    g.innerHTML=ppl.map(p=>'<h3 style="margin:14px 0 6px"><bdi>'+p+'</bdi> <span class="small">(what '+p+' sees)</span></h3><div class="grid">'+cards(p)+'</div>').join('');}
+  else{box.querySelector('h2').textContent='My money';g.innerHTML=cards(CF.name)}
   box.style.display='';
 };
 // Crew: the first time they open Calendar without a connected Google email, ask them to connect it (for schedule alerts). No password ever goes through the app.
