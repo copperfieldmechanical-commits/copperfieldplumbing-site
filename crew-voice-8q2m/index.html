@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797886106";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now())return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797886435";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -901,9 +901,9 @@ CF.who.then(m=>{
 // keeps only photos that are sharp and different, and sends just the voice + those photos.
 (function(){
 const SHOT_MS = 100;      // how often a photo is taken (ms): about 10 a second; slower phones skip what they can't keep up with
-const MAX_KEEP = 40;      // most photos kept on the phone
+const MAX_KEEP = 60;      // most photos kept on the phone
 const DIFF = 14;          // how different (0-255) a photo must be from the last kept one
-const MAX_SEC = 180;      // longest recording
+const MAX_SEC = 900;      // longest recording
 const btn = document.getElementById('camBtn'); if (!btn) return;
 const css = document.createElement('style');
 css.textContent = '#cam{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}#cam video{flex:1;width:100%;object-fit:cover;min-height:0}#cam .bar{display:flex;gap:10px;align-items:center;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#111;color:#fff;font:16px system-ui}#cam .bar b{flex:1}#cam button{font:600 17px system-ui;border:0;border-radius:12px;padding:14px 18px}#cam .go{background:#c0392b;color:#fff}#cam .no{background:#333;color:#ddd}#cam .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e74c3c;margin-right:6px;animation:cfb 1s infinite}@keyframes cfb{50%{opacity:.2}}';
@@ -917,7 +917,7 @@ btn.addEventListener('click', async () => {
   if (!md?.getUserMedia || !window.MediaRecorder) { micBlocked('no camera access'); return; }
   let stream; try { stream = await md.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: {echoCancellation: true, noiseSuppression: true}}); } catch (e) { micBlocked(e?.name || String(e)); return; }
   const box = document.createElement('div'); box.id = 'cam';
-  box.innerHTML = '<video playsinline muted autoplay></video><div class="bar"><b><span class="dot"></span><span id="camt">0:00</span> · <span id="camn">0</span> kept · <span id="camr">0</span>/s</b><button type="button" class="no">Cancel</button><button type="button" class="go">Stop and send</button></div>';
+  box.innerHTML = '<video playsinline muted autoplay></video><div class="bar"><b><span class="dot"></span><span id="camt">0:00</span> · <span id="camn">0</span> photos · <span id="camr">0</span>/s</b><button type="button" class="no">Cancel</button><button type="button" class="go">Stop and send</button></div>';
   document.body.appendChild(box);
   const v = box.querySelector('video'); v.srcObject = stream; try { await v.play(); } catch (e) {}
   const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
@@ -939,7 +939,7 @@ btn.addEventListener('click', async () => {
         shots.push({t, b: await jpeg(v), sh, g}); lastG = g;
         if (shots.length > MAX_KEEP) { let k = 1, m = 1e9; for (let i = 1; i < shots.length - 1; i++) { const d = diff(shots[i].g, shots[i - 1].g); if (d < m) { m = d; k = i; } } shots.splice(k, 1); }
       }
-      document.getElementById('camn').textContent = shots.length; document.getElementById('camr').textContent = Math.round(seen / Math.max(1, sec)); window.CF_RATE = Math.round(seen / Math.max(1, sec));
+      document.getElementById('camn').textContent = seen; document.getElementById('camr').textContent = Math.round(seen / Math.max(1, sec)); window.CF_RATE = Math.round(seen / Math.max(1, sec));
     } catch (e) {} finally { busy = false; }
   }, SHOT_MS);
   function stop() { clearInterval(tick); if (mr.state !== 'inactive') mr.stop(); }
