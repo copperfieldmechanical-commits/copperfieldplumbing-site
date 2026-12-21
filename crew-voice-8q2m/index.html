@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797885232";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797885478";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -186,7 +186,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div id="status"></div>
 
 <section id="home">
-<div id="vbox"><h2>Saved notes · waiting for you</h2><p class="small">Each note you send stays here until you tap Approve (then Confirm) or Delete.</p><div class="list" id="vlist"></div></div>
+<div id="vbox"><h2>Saved notes · waiting for you</h2><p class="small">Each note you send is done right away. OK clears it; Delete removes it and undoes what it saved.</p><div class="list" id="vlist"></div></div>
 <div id="todaycal" style="display:none"><h2>Today on your calendar</h2><div class="list" id="todayev"></div></div>
 <div id="jnbox" style="display:none"><h2>Job notes</h2><div class="list" id="jnotes"></div></div>
 <h2>On site today</h2>
@@ -294,7 +294,7 @@ async function load(fresh){
     S.jobs=jobs.filter(r=>r[0]).map(r=>({job:r[0],addr:r[1]||'',client:r[2]||'',partner:r[3]||'',status:r[4]||'',amount:r[5]||'',notes:r[6]||''}));
     S.mats=mats.map((r,i)=>({row:i+2,raw:r,job:r[0],date:r[1]||'',said:r[2]||'',prod:r[3]||'',size:r[4]||'',qty:r[5]||'',bought:r[6]||'',notes:r[7]||''})).filter(m=>m.job);
     S.log=log.filter(r=>r[1]).map(r=>({date:r[0]||'',job:r[1],note:r[2]||'',ids:((String(r[5]||'').match(/ids:\s*([\w,-]+)/)||[])[1]||'').split(',').filter(Boolean),src:String(r[4]||'')}));
-    S.vn=vn.map((r,i)=>({row:i+2,at:r[0]||'',status:r[1]||'',kind:r[2]||'',job:r[3]||'',audio:r[4]||'',text:r[6]||'',kept:String(r[7]||'').split(',').map(x=>x.trim()).filter(Boolean)})).filter(v=>v.audio);
+    S.vn=vn.map((r,i)=>({row:i+2,at:r[0]||'',status:r[1]||'',kind:r[2]||'',job:r[3]||'',audio:r[4]||'',text:r[6]||'',undo:String(r[7]||''),kept:String(r[7]||'').split(',').map(x=>x.trim()).filter(Boolean)})).filter(v=>v.audio);
     S.tx=tx.filter(r=>r[0]).map(r=>({date:String(r[0]),acct:r[1]||'',desc:r[2]||'',in:r[3]||'',out:r[4]||'',type:r[5]||'',cat:r[6]||'',who:r[7]||'',note:r[8]||'',month:String(r[9]||String(r[0]).slice(0,7))}));
     $('status').textContent='';$('setup').style.display='none';
     loadCal();
@@ -324,7 +324,7 @@ function render(){
   $('crew').innerHTML=(lbl?'<p class="small">'+esc(lbl)+'</p>':'')+day.map(shiftLine).join('');$('crew').style.display=$('crew').previousElementSibling.style.display=day.length?'':'none';
   window.CF_todos&&CF_todos();window.CF_mypay&&CF_mypay();
   const vs=S.vn.filter(v=>!/^used/i.test(v.status)).slice(-8).reverse();$('vbox').style.display=vs.length?'block':'none';
-  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(v.at)+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns"><button class="usev pri" data-r="'+v.row+'">Approve</button><button class="delv" data-r="'+v.row+'">Delete</button></div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
+  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(v.at)+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns">'+(/^done/i.test(v.status)?'<div class="small" dir="auto">✓ '+esc(v.status.slice(5).trim())+'</div>':'')+'<button class="okv pri" data-r="'+v.row+'">OK</button>'+(/^done/i.test(v.status)?'<button class="undov" data-r="'+v.row+'">Delete</button>':'<button class="delv" data-r="'+v.row+'">Delete</button>')+'</div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
   $('owed').innerHTML=owedCards();$('owed2').innerHTML=owedCards();
   $('active').innerHTML=S.jobs.filter(isActive).map(j=>'<div class="it'+tap(()=>jobDetail(j))+'><div class="t"><bdi>'+esc(j.job)+'</bdi></div><div class="m"><bdi>'+esc(j.status)+'</bdi> · <bdi>'+esc(j.client)+'</bdi></div></div>').join('');
   const open=S.mats.filter(m=>/^no/i.test(m.bought));
@@ -460,7 +460,7 @@ async function ask(){
     const raw=String(r?.text||'');let res=null;
     try{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)res=JSON.parse(raw.slice(a,b+1))}catch(e){}
     if(!res)res={reply:raw||'(Claude sent an empty answer. Try again.)',actions:[]};
-    showPlan(res,text);
+    showPlan(res,text);if(window.CF_AUTO){if($('ok'))setTimeout(()=>{const o=$('ok');if(o)o.click()},50);else{const A=window.CF_AUTO;window.CF_AUTO=null;CF.api('update',{id:'BJM',range:'Voice Notes!B'+A.row,values:[['done: '+String(res.reply||'answered').slice(0,200)]]}).catch(()=>{})}}
   }catch(e){
     const c=e?.code||'';
     const em=String(e?.message||e||'');out.innerHTML='<p class="rep err">'+(/429|quota|exhausted/i.test(em)?'The assistant is busy right now. Try again in a minute.':c==='network'?'No connection. Try again.':c==='bad_code'?'This link is not valid. Open your personal link again.':'Could not get an answer. Try again.')+'</p>';
@@ -624,7 +624,7 @@ async function runJob(j){
     await VDB.del(j.id);
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
-    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Got it. Getting your plan ready, then tap Confirm.';rowOf().then(x=>{if(x)usingVoice=x}).catch(()=>{}).finally(()=>{const g=$('go');if(g&&!g.disabled)g.click()})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
+    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Got it. Doing it now…';rowOf().then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{}).finally(()=>{const g=$('go');if(g&&!g.disabled)g.click()})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
     const kept=j.kept||memJobs[j.id];
     out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
@@ -785,7 +785,7 @@ document.addEventListener('click',async e=>{
 async function nextRow(w){const v=await get(TS,`${w}!M7:M506`,true);return 7+v.length}
 async function confirmPlan(){
   if(!plan)return;const btn=$('ok');btn.disabled=true;btn.textContent='Saving…';
-  const done=[],fail=[];
+  const done=[],fail=[],UN=[],AU=window.CF_AUTO,TG=AU?' · vn '+String(AU.audio).slice(-8):'';
   for(const {a,c} of plan.acts){
     if(c&&!c.startsWith('WARN:'))continue;
     try{
@@ -793,27 +793,28 @@ async function confirmPlan(){
         const r=await nextRow(a.worker);
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!M${r}:Q${r}`,values:[[serial(a.date),null,frac(a.start),frac(a.end),a.address]]});
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!W${r}`,values:[['Added from Copperfield Office app: '+plan.text.slice(0,200)]]});
-        done.push(a.worker+' '+fmtDate(a.date));
+        done.push(a.worker+' '+fmtDate(a.date));UN.push({t:'sh',w:a.worker,d:a.date});
       }else if(a.type==='todo'){
         const its=[];for(const x of a.items){let pid='';const n=+x.photo;if(n>=1&&n<=imgs.length){try{pid=await putFile(todayISO()+' job note '+Date.now()+'.jpg',imgs[n-1],'image/jpeg')}catch(e){}}its.push({text:String(x.text||''),photo:pid})}
-        await window.CF.api('todoAdd',{job:a.job,items:its});
+        await window.CF.api('todoAdd',{job:a.job,items:its});UN.push({t:'td',d:todayISO(),j:a.job,x:its.map(z=>z.text.trim().slice(0,500))});
         done.push(its.length+' job note(s) for '+a.job);
       }else if(a.type==='schedule'){
-        await window.CF.api('schedAdd',{who:a.worker,date:a.date,job:a.job,start:String(a.start).padStart(5,'0'),end:a.end?String(a.end).padStart(5,'0'):'',note:a.note||''});
+        await window.CF.api('schedAdd',{who:a.worker,date:a.date,job:a.job,start:String(a.start).padStart(5,'0'),end:a.end?String(a.end).padStart(5,'0'):'',note:a.note||''});UN.push({t:'s',p:a.worker,d:a.date,j:a.job,st:String(a.start).padStart(5,'0')});
         done.push(a.worker+' scheduled '+fmtDate(a.date));
       }else if(a.type==='material'){
-        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app']]});
+        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app'+TG]]});UN.push({t:'m',h:'Added from Copperfield Office app'+TG});
         done.push('material for '+a.job);
       }else if(a.type==='note'){
         const p=pics(a);let link='';
         if(p.length){try{link=await savePhotos(a.job,p);done.push(p.length+' photo(s) to Drive')}catch(e){fail.push('Photos: '+(e?.message||e?.code||e))}}
         await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Job Log!A1',values:[[todayISO(),a.job,a.note,a.said||plan.text.slice(0,200),(window.CF?.role==='owner'?'Armin note':'Copperfield Office app · '+(window.CF?.name||'')),link?p.length+' photo(s): '+link:'']]});
-        done.push('note for '+a.job);
+        UN.push({t:'l',d:todayISO(),j:a.job,n:String(a.note||'').slice(0,40)});done.push('note for '+a.job);
       }
     }catch(e){fail.push(describe(a).title+': '+(e?.code||e?.message||e))}
   }
   plan=null;
   $('out').innerHTML='<p class="rep">'+(done.length?'Added ✓':'')+'</p>'+(fail.length?'<p class="err">'+esc('Not saved: '+fail.join(' | '))+'</p>':'');
+  if(AU){window.CF_AUTO=null;usingVoice=0;try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+AU.row,values:[['done: '+(done.join(', ')||'nothing saved')+(fail.length?' · not saved: '+fail.join('; '):'')]]});await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!H'+AU.row,values:[[JSON.stringify(UN)]]})}catch(e){}}
   if(done.length){if(usingVoice){try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+usingVoice,values:[['used']]})}catch(e){}usingVoice=0}$('ask').value='';imgs=[];showThumbs();load(true)}
 }
 $('out').addEventListener('click',e=>{if(e.target.id==='ok')confirmPlan();if(e.target.id==='no'){plan=null;$('out').style.display='none'}});
@@ -1216,6 +1217,36 @@ async function mypay0(){
 // make sure the Money cards draw whenever the Money tab opens
 window.addEventListener('hashchange',()=>{if(location.hash==='#money'&&window.CF_mypay)CF_mypay()});
 (function w(){if(!window.CF||!CF.role)return setTimeout(w,1500);window.CF_mypay&&CF_mypay()})();
+</script>
+<script>// Owner: notes he sends are carried out at once; the Home list shows what was done with OK (clear) and Delete (undo).
+(function(){
+const g=async r=>{const x=await CF.api('get',{id:'BJM',range:r});return Array.isArray(x)?x:(x&&x.values)||[]};
+const setB=(row,v)=>CF.api('update',{id:'BJM',range:'Voice Notes!B'+row,values:[[v]]});
+async function undo(list){const left=[];
+  for(const u of list){try{
+    if(u.t==='m'){const v=await g('Materials!A1:H2000');for(let i=v.length-1;i>=1;i--)if(v[i][7]===u.h){await CF.api('deleteRow',{sheetId:2086516044,row:i+1,check:{col:8,value:u.h}});break}}
+    else if(u.t==='l')await CF.api('del',{k:'log',d:u.d,j:u.j,n:u.n});
+    else if(u.t==='td'){const v=await g("'Job Notes'!A2:C2000");for(let i=v.length-1;i>=0;i--)if(v[i][0]===u.d&&v[i][1]===u.j&&u.x.includes(v[i][2]))await CF.api('todoSet',{row:i+2,text:v[i][2],del:true})}
+    else if(u.t==='s'){const v=await g('Schedule!A2:D2000');for(let i=v.length-1;i>=0;i--)if(v[i][0]===u.d&&v[i][1]===u.p&&v[i][2]===u.j&&v[i][3]===u.st){await CF.api('del',{k:'sched',row:i+2,at:v[i][0]});break}}
+    else left.push(u.w+' shift on '+u.d);
+  }catch(e){left.push((u.j||u.h||u.t)+': '+(e&&e.message||e))}}
+  return left}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('.okv,.undov,.undoyes,.undono');if(!b||!(window.CF&&CF.role==='owner'))return;e.stopPropagation();
+  const v=(window.S&&S.vn||[]).find(x=>x.row===+b.dataset.r);if(!v)return;const box=b.parentElement;
+  if(b.classList.contains('undov')){box.dataset.old=box.innerHTML;box.innerHTML='<span class="small">Delete this note and undo what it saved?</span> <button class="pri undoyes" data-r="'+v.row+'">Yes, delete</button><button class="undono" data-r="'+v.row+'">No</button>';return}
+  if(b.classList.contains('undono')){box.innerHTML=box.dataset.old||'';return}
+  b.disabled=true;b.textContent=b.classList.contains('okv')?'…':'Deleting…';
+  try{
+    const cur=(await g('Voice Notes!A'+v.row+':E'+v.row))[0]||[];if((cur[4]||'')!==v.audio){b.textContent='Changed. Tap Refresh.';return}
+    if(b.classList.contains('okv')){await setB(v.row,'used (OK)')}
+    else{let list=[];try{list=JSON.parse(v.undo||'[]')}catch(x){}
+      const left=await undo(Array.isArray(list)?list:[]);await setB(v.row,'used (deleted by Armin)');
+      if(left.length)alert('Deleted. Still there, please remove by hand: '+left.join('; '))}
+    if(window.load)load(true);else location.reload();
+  }catch(err){b.disabled=false;b.textContent='Not done: '+(err&&(err.message||err.code)||'')}
+},true);
+})();
 </script>
 </body>
 </html>
