@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797832416";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797832525";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -229,7 +229,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 </section>
 
 <section id="money">
-<style>html.crew #money>:not(#mypaybox){display:none!important}</style><div id="mypaybox" style="display:none"><h2>My pay</h2><div class="grid" id="mypay"></div></div>
+<style>html.crew #money>:not(#mypaybox){display:none!important}html.crew #owed,html.crew h2:has(+#owed){display:none!important}</style><div id="mypaybox" style="display:none"><h2>My money</h2><div class="grid" id="mypay"></div></div>
 <h2>Money</h2>
 <div class="grid" id="moneytot"></div>
 <h2>By month</h2>
@@ -1159,17 +1159,27 @@ document.addEventListener('click',async e=>{
       if(urls.length&&typeof play==='function')play(urls,r.text)}catch(err){}finally{p.disabled=false;p.textContent='📷'}}
 });
 })();
-// Crew only: their own pay (pending, this month, this year, since hired). Data is only their own rows.
-window.CF_mypay=function(){
+// Crew only (Money tab): their own money. Pending, this month, this year, since they started, total paid. Only their own rows reach the phone.
+let payRows=null;
+window.CF_mypay=async function(){
   const box=document.getElementById('mypaybox'),g=document.getElementById('mypay');if(!box||!g)return;
   if(!window.CF||!CF.role){setTimeout(window.CF_mypay,1500);return}
   if(CF.role==='owner'||typeof S==='undefined'){box.style.display='none';return}
+  const ow=document.getElementById('owed');if(ow){ow.style.display='none';const h=ow.previousElementSibling;if(h&&h.tagName==='H2')h.style.display='none'}
+  if(payRows===null){try{const r=await CF.api('get',{id:'BJM',range:'Crew Pay!A2:E500'});payRows=Array.isArray(r)?r:(r&&r.values)||[]}catch(e){payRows=[]}}
   const me=CF.name,sh=(S.shifts||[]).filter(s=>!me||s.worker===me),n=x=>Number(String(x||'').replace(/[^0-9.-]/g,''))||0;
   const now=new Date(),y=now.getFullYear(),m=now.getMonth();
   let mo=0,yr=0,all=0;sh.forEach(s=>{const a=n(s.amt),d=new Date(s.t);all+=a;if(d.getFullYear()===y){yr+=a;if(d.getMonth()===m)mo+=a}});
+  const mine=payRows.filter(r=>r[1]===me),paid=mine.filter(r=>!/^started/i.test(r[3]||'')).reduce((a,r)=>a+n(r[2]),0),st=(mine.find(r=>/^started/i.test(r[3]||''))||[])[0]||'';
   const e=(S.emp||[]).find(x=>!me||x.name===me),f=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const c=(l,v)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+v+'</div></div>';
-  g.innerHTML=c('Pending',e?String(e.owed):'$0.00')+c('This month',f(mo))+c('This year',f(yr))+c('Since you started',f(all));
+  const fd=d=>{const p=String(d).split('-');return p.length===3?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+(+p[2])+', '+p[0]:d};
+  const first=sh.length?new Date(Math.min(...sh.map(s=>s.t))):null;
+  const c=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+v+'</div>'+(sub?'<div class="small">'+sub+'</div>':'')+'</div>';
+  g.innerHTML=c('Coming your way',e?String(e.owed):'$0.00','next payment')+
+    c(now.toLocaleDateString('en-US',{month:'long'}),f(mo),'earned so far')+
+    c(String(y),f(yr),'earned this year')+
+    c('Since you started',f(all),(st?'started '+fd(st):'')+(first&&st&&new Date(st+'T12:00:00')<first?' · hours from '+first.toLocaleDateString('en-US',{month:'short',day:'numeric'}):''))+
+    c('Total paid to you',f(paid),st?'since '+fd(st):'');
   box.style.display='';
 };
 </script>
