@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797830713";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B="1797830794";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -362,7 +362,7 @@ function context(){
   const t=todayISO();
   const sites=[...new Set(S.shifts.map(s=>s.addr))].slice(-40);
   const recent=S.shifts.filter(s=>s.t>=Date.now()-8*864e5).map(s=>`${s.date} ${s.worker} ${s.start}-${s.end} ${s.addr} ${s.hours}h`);
-  return `Today (Toronto): ${t} (${fmtDate(t)}).
+  return `Today (Toronto): ${t} (${fmtDate(t)}). Time now: ${new Date().toLocaleTimeString('en-US',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit'})}.
 Crew: Armin, Ali, Sean, Pouyan. Pay and money are not shared here; for pay questions, say to check the Timesheet tab.
 Partners (Hero Plumbing: Hassan, Mohammad, Amir; AMCO: Amir Malekzadeh) are not on the crew time sheet.
 Jobs (name | address | status | client): ${S.jobs.map(j=>`${j.job} | ${j.addr} | ${j.status} | ${j.client}`).join(' ;; ')}
@@ -378,7 +378,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 - Action types:
   {"type":"shift","worker":"Armin|Ali|Sean|Pouyan","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","address":"exact address from the list"}  (24h times; one action per worker; "the crew/bachehaye khodam" means Armin, Ali, Sean, Pouyan only if he says so; never guess times)
   {"type":"material","job":"exact job name","said":"his words","product":"product name if known else empty","size":"","qty":""}
-  {"type":"schedule","worker":"Sean|Pouyan|Ali|Armin","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM or empty","job":"exact job name","note":"short or empty"}  (a PLAN for today or a coming day: who should be at which job site and from what time, e.g. "Sean and Pouyan tomorrow 9:30 at Gainsborough" or Farsi like "fardaa saat 9:30 bachehaa boran ...", "اسکیجول", "برنامه فردا". Any day after today, or the words schedule/اسکیجول/برنامه, is ALWAYS a schedule, NEVER a shift. A schedule is open-ended: leave end EMPTY unless he says an end time himself; never assume 5 or 5:30. One action per person; several plans for one person on one day are fine (one action each). For a schedule never talk about pay, wages, rates, hours or money in reply. Shifts are only hours already worked, today or before)
+  {"type":"schedule","worker":"Sean|Pouyan|Ali|Armin","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM or empty","job":"exact job name","note":"short or empty"}  (a PLAN for today or a coming day: who should be at which job site and from what time, e.g. "Sean and Pouyan tomorrow 9:30 at Gainsborough" or Farsi like "fardaa saat 9:30 bachehaa boran ...", "اسکیجول", "برنامه فردا". Any day after today, or the words schedule/اسکیجول/برنامه, is ALWAYS a schedule, NEVER a shift. A schedule is open-ended: leave end EMPTY unless he says an end time himself; never assume 5 or 5:30. Between midnight and 5 AM, "tomorrow"/fardaa/فردا means the coming workday = TODAY's date (he has not slept yet). One action per person; several plans for one person on one day are fine (one action each). For a schedule never talk about pay, wages, rates, hours or money in reply. Shifts are only hours already worked, today or before)
   {"type":"note","job":"exact job name","note":"short note in English","said":"his words","photos":[numbers of the attached photos to save with this note, 1-based; only the ones that show what he talked about; [] if none]}
 - He speaks Farsi a lot, often through iPhone dictation, so job names, streets and English words come out in Persian script or misspelled. Match them to the closest job or address by sound, e.g. لنزدان/لنزداون = 710 Lansdowne, برادویو/برادوی = 898 Broadview, گینزبرو = 149 Gainsborough, لادر/لاودر = 477 Lauder, کینگستون = CFB Kingston, بنف = 134 Banff, ایتون = 114 Eaton, برچوود = 1613 Birchwood, ونرایت = 33 Wainwright, گرندویو = 79 Grandview. Names: آرمین/من = Armin (he is Armin, so "I/me/من" = Armin), علی = Ali, سین/شان = Sean, پویان = Pouyan. Persian digits (۰-۹) and words like "نه تا پنج" = 9 to 5; work hours are daytime, so "۵" as an end time means 17:00. "پکس" = PEX, "میکی موس" = Mickey Mouse clamp, "باندل/بسته" = bundle.
 - If you understand most of it, propose the actions and ask only about the missing part. Do not refuse because it is in Farsi.
@@ -726,7 +726,7 @@ async function loadCal(){
   }catch(e){CAL=[];$('cmsg').textContent=e?.code==='server_not_connected'||e?.code==='needs_reauth'?'Calendar not loaded yet.':'Calendar not loaded yet: '+(e?.code==='not_granted'||e?.code==='approval_required'?'tap Allow when asked, then reopen this tab.':(e?.message||e?.code||e))}
   renderCal();
 }
-function evCard(e){return '<div class="ev'+tap(()=>evDetail(e))+'><div class="tm">'+(e.start?.date?'All day':esc(tmOf(e.start.dateTime))+'<small>'+esc(tmOf(e.end?.dateTime))+'</small>')+'</div><div><div class="t" dir="auto">'+esc(e.summary||'(no title)')+'</div>'+(e.location?'<div class="m" dir="auto">'+esc(e.location)+'</div>':'')+'</div></div>'}
+function evCard(e){return '<div class="ev'+tap(()=>evDetail(e))+'><div class="tm">'+(e.start?.date?'All day':esc(tmOf(e.start.dateTime))+(e.sched&&Date.parse(e.end?.dateTime)-Date.parse(e.start?.dateTime)===288e5?'<small>start</small>':'<small>'+esc(tmOf(e.end?.dateTime))+'</small>'))+'</div><div><div class="t" dir="auto">'+esc(e.summary||'(no title)')+'</div>'+(e.location?'<div class="m" dir="auto">'+esc(e.location)+'</div>':'')+'</div></div>'}
 function renderCal(){
   if(!calStart)return;const t=todayISO(),days=[...Array(7)].map((_,i)=>isoAdd(calStart,i));
   if(!days.includes(calSel))calSel=days.includes(t)?t:days[0];
@@ -740,7 +740,7 @@ function renderCal(){
 }
 function evDetail(e){
   const who=(e.attendees||[]).filter(a=>!a.self).map(a=>a.displayName||a.email).join(', ');
-  const when=e.start?.date?new Date(e.start.date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'})+' · all day':new Date(e.start.dateTime).toLocaleDateString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric'})+' · '+tmOf(e.start.dateTime)+' – '+tmOf(e.end?.dateTime);
+  const when=e.start?.date?new Date(e.start.date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'})+' · all day':new Date(e.start.dateTime).toLocaleDateString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric'})+' · '+tmOf(e.start.dateTime)+(e.sched&&Date.parse(e.end?.dateTime)-Date.parse(e.start?.dateTime)===288e5?' start':' – '+tmOf(e.end?.dateTime));
   const notes=plain(e.description).slice(0,700);
   const map=e.location&&!/teams|meet\.google|zoom/i.test(e.location)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location):'';
   const open=/^https:\/\/(www\.)?google\.com\/calendar\//.test(e.htmlLink||'')?e.htmlLink:'';
