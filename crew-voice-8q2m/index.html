@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797832525";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797882120";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -875,12 +875,14 @@ CF.who.then(m=>{
   sec.insertAdjacentHTML('beforeend','<h3>Team</h3><p class="small">Each person opens the app with their own link. Turn someone off and their link stops working right away. Their past hours stay.</p><div class="list" id="teamlist"><p class="small">Loading…</p></div><div class="btns"><input id="teamname" placeholder="New person\'s name" dir="auto" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit"><button class="pri" id="teamadd">Add</button></div><p class="small" id="teammsg"></p>');
   async function draw(){
     try{const rows=await CF.api('teamList');
-      $t('teamlist').innerHTML=rows.map(r=>'<div class="it"><div class="t">'+e(r.name)+(r.role==='owner'?' <span class="small">(you)</span>':'')+(r.active?'':' <span class="small">· off</span>')+'</div>'+(r.role==='owner'?'':'<div class="small" dir="auto">'+(r.full?e(r.full):'No full name yet')+'</div><div class="btns"><button class="tfull" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-f="'+e(r.full||'')+'">Full name</button><button class="tcopy" data-c="'+e(r.code)+'" data-n="'+e(r.name)+'">Copy link</button><button class="tset" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-a="'+(r.active?'No':'Yes')+'">'+(r.active?'Turn off':'Turn on')+'</button></div>')+'</div>').join('')||'<p class="small">No one yet.</p>';
+      $t('teamlist').innerHTML=rows.map(r=>'<div class="it"><div class="t">'+e(r.name)+(r.role==='owner'?' <span class="small">(you)</span>':'')+(r.active?'':' <span class="small">· off</span>')+'</div>'+(r.role==='owner'?'':'<div class="small" dir="auto">'+(r.full?e(r.full):'No full name yet')+' · '+(r.email?e(r.email):'no email (no calendar alerts)')+'</div><div class="btns"><button class="temail" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-m="'+e(r.email||'')+'">Email</button><button class="tfull" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-f="'+e(r.full||'')+'">Full name</button><button class="tcopy" data-c="'+e(r.code)+'" data-n="'+e(r.name)+'">Copy link</button><button class="tset" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-a="'+(r.active?'No':'Yes')+'">'+(r.active?'Turn off':'Turn on')+'</button></div>')+'</div>').join('')||'<p class="small">No one yet.</p>';
     }catch(x){$t('teamlist').innerHTML='<p class="small err">'+e(x.message||x)+'</p>'}
   }
   sec.addEventListener('click',async ev=>{
     const c=ev.target.closest('.tcopy');
     if(c){const u=link(c.dataset.c);try{await navigator.clipboard.writeText(u);$t('teammsg').textContent='Link for '+c.dataset.n+' copied. Send it to them by text.'}catch(x){$t('teammsg').textContent=u}return}
+    const em=ev.target.closest('.temail');
+    if(em){const v=prompt('Google email for '+em.dataset.n+'. When you schedule them, their phone calendar will tell them:',em.dataset.m||'');if(v===null)return;em.disabled=true;try{await CF.api('teamSet',{row:+em.dataset.r,name:em.dataset.n,email:v.trim()});$t('teammsg').textContent='Saved. '+em.dataset.n+' will get a calendar invite for each new schedule.'}catch(x){$t('teammsg').textContent=x.message||String(x)}draw();return}
     const f=ev.target.closest('.tfull');
     if(f){const v=prompt('Full name for '+f.dataset.n+' (shows at the top of their app):',f.dataset.f||'');if(v===null)return;f.disabled=true;try{await CF.api('teamSet',{row:+f.dataset.r,name:f.dataset.n,full:v.trim()});$t('teammsg').textContent='Saved. '+f.dataset.n+' will see it next time the app opens.'}catch(x){$t('teammsg').textContent=x.message||String(x)}draw();return}
     const s=ev.target.closest('.tset');
