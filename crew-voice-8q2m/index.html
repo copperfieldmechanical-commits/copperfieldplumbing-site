@@ -975,7 +975,7 @@ CF.who.then(me=>{
   // running time since clock in (hours:minutes), from the server's clock-in time, so it survives reopening the app
   const nowMin=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Toronto',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':');return (+p[0])*60+(+p[1])};
   function tick(){const m=$c('clockmsg');if(!m||m.dataset.keep)return;
-    if(!open){m.textContent='';return}
+    if(!open)return;
     const p=String(open.at).split(':'),d=Math.max(0,nowMin()-((+p[0])*60+(+p[1])));
     m.innerHTML='<b class="n">'+Math.floor(d/60)+':'+String(d%60).padStart(2,'0')+'</b> · in at '+e(h12(open.at))+' · <bdi>'+e(open.job)+'</bdi>'}
   setInterval(tick,20000);
