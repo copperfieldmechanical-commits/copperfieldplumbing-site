@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797882583";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797882782";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1141,7 +1141,7 @@ function draw(){
 window.CF_todos=async function(){
   if(!window.CF||!CF.api||!CF.role){setTimeout(window.CF_todos,1500);return}
   if(busy)return;busy=true;
-  try{const r=await CF.api('get',{id:'BJM',range:'Job Notes!A2:G2000'});const v=Array.isArray(r)?r:(r&&r.values)||[];
+  try{const r=await CF.api('get',{id:'BJM',range:"'Job Notes'!A2:G2000"});const v=Array.isArray(r)?r:(r&&r.values)||[];
     rows=v.map((x,i)=>({row:i+2,date:x[0],job:x[1],text:x[2]||'',ids:String(x[3]||'').split(',').filter(Boolean),done:/^done/i.test(x[4]||'')})).filter(x=>x.text&&x.job);draw()}
   catch(e){}finally{busy=false}
 };
@@ -1169,7 +1169,13 @@ window.CF_mypay=async function(){
   if(!window.CF||!CF.role||typeof S==='undefined'){setTimeout(window.CF_mypay,1500);return}
   const own=CF.role==='owner';
   if(!own){const ow=document.getElementById('owed');if(ow){ow.style.display='none';const h=ow.previousElementSibling;if(h&&h.tagName==='H2')h.style.display='none'}}
-  if(payRows===null){try{const r=await CF.api('get',{id:'BJM',range:'Crew Pay!A2:E1000'});payRows=Array.isArray(r)?r:(r&&r.values)||[]}catch(e){payRows=[]}}
+  let payErr='';
+  if(payRows===null){try{payRows=JSON.parse(localStorage.getItem('cf_pay_'+CF.name)||'null')}catch(e){}
+    const draw0=payRows;window.CF_mypay_busy=true;
+    CF.api('get',{id:'BJM',range:"'Crew Pay'!A2:E1000"}).then(r=>{payRows=Array.isArray(r)?r:(r&&r.values)||[];try{localStorage.setItem('cf_pay_'+CF.name,JSON.stringify(payRows))}catch(e){}window.CF_mypay()}).catch(e=>{window.CF_mypay_err=(e&&e.message)||'could not load';if(payRows===null)payRows=[];window.CF_mypay()});
+    if(draw0===null)payRows=[];
+  }
+  payErr=window.CF_mypay_err||'';
   const n=x=>Number(String(x||'').replace(/[^0-9.-]/g,''))||0,f=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const now=new Date(),ym=now.toLocaleDateString('en-CA',{timeZone:'America/Toronto'}).slice(0,7),yr=ym.slice(0,4),mon=now.toLocaleDateString('en-US',{month:'long',timeZone:'America/Toronto'});
   const fd=d=>{const p=String(d).split('-');return p.length===3?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+(+p[2])+', '+p[0]:d};
@@ -1181,7 +1187,7 @@ window.CF_mypay=async function(){
     box.querySelector('h2').textContent='Crew pay';
     g.className='';
     g.innerHTML=ppl.map(p=>'<h3 style="margin:14px 0 6px"><bdi>'+p+'</bdi> <span class="small">(what '+p+' sees)</span></h3><div class="grid">'+cards(p)+'</div>').join('');}
-  else{box.querySelector('h2').textContent='My money';g.innerHTML=cards(CF.name)}
+  else{box.querySelector('h2').textContent='My money';g.innerHTML=cards(CF.name)+(payErr?'<p class="small">Payments could not load ('+payErr+'). Tap Refresh from Sheets.</p>':'')}
   box.style.display='';
 };
 // Crew: the first time they open Calendar without a connected Google email, ask them to connect it (for schedule alerts). No password ever goes through the app.
