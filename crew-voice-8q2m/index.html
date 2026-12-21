@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797830219";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B="1797830359";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -378,6 +378,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 - Action types:
   {"type":"shift","worker":"Armin|Ali|Sean|Pouyan","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","address":"exact address from the list"}  (24h times; one action per worker; "the crew/bachehaye khodam" means Armin, Ali, Sean, Pouyan only if he says so; never guess times)
   {"type":"material","job":"exact job name","said":"his words","product":"product name if known else empty","size":"","qty":""}
+  {"type":"schedule","worker":"Sean|Pouyan|Ali|Armin","date":"YYYY-MM-DD","start":"HH:MM","job":"exact job name"}  (a plan for today or a coming day: who should be at which job site and from what time, e.g. "Sean and Pouyan tomorrow 9:30 at Gainsborough" or Farsi like "fardaa saat 9:30 bachehaa boran ..."; one action per person; this is NOT a shift, shifts are hours already worked)
   {"type":"note","job":"exact job name","note":"short note in English","said":"his words","photos":[numbers of the attached photos to save with this note, 1-based; only the ones that show what he talked about; [] if none]}
 - He speaks Farsi a lot, often through iPhone dictation, so job names, streets and English words come out in Persian script or misspelled. Match them to the closest job or address by sound, e.g. لنزدان/لنزداون = 710 Lansdowne, برادویو/برادوی = 898 Broadview, گینزبرو = 149 Gainsborough, لادر/لاودر = 477 Lauder, کینگستون = CFB Kingston, بنف = 134 Banff, ایتون = 114 Eaton, برچوود = 1613 Birchwood, ونرایت = 33 Wainwright, گرندویو = 79 Grandview. Names: آرمین/من = Armin (he is Armin, so "I/me/من" = Armin), علی = Ali, سین/شان = Sean, پویان = Pouyan. Persian digits (۰-۹) and words like "نه تا پنج" = 9 to 5; work hours are daytime, so "۵" as an end time means 17:00. "پکس" = PEX, "میکی موس" = Mickey Mouse clamp, "باندل/بسته" = bundle.
 - If you understand most of it, propose the actions and ask only about the missing part. Do not refuse because it is in Farsi.
@@ -387,6 +388,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 function describe(a){
   const jobShort=x=>String(x||'').replace(/,? (Toronto|Markham|Richmond Hill|Mississauga|Kingston|North York),? ON.*$/,'').replace(/ Avenue/,' Ave');
   if(a.type==='shift')return {title:a.worker+' · hours',line:`${fmtDate(a.date)} · ${h12(a.start)}–${h12(a.end)}`,sub:jobShort(a.address)};
+  if(a.type==='schedule')return {title:'Schedule · '+a.worker,line:fmtDate(a.date)+' · from '+h12(a.start),sub:a.job};
   if(a.type==='material')return {title:'Material · '+a.job,line:[a.product||a.said,a.size].filter(Boolean).join(' · '),sub:a.qty?'Qty: '+a.qty:''};
   if(a.type==='note'){const p=pics(a);return {title:'Job note · '+a.job,line:a.note,sub:p.length?p.length+' photo(s) will be saved to Drive':'',p}}
   return {title:'Unknown item',line:'',sub:''};
@@ -405,7 +407,8 @@ function check(a,all){
     }
     if(S.shifts.some(s=>s.worker===a.worker&&s.date===fmtDate(a.date)))w.push('WARN:This person already has a shift on this day. Make sure it is not a double entry.');
   }
-  if((a.type==='material'||a.type==='note')&&!S.jobs.some(j=>j.job===a.job))return 'This job is not in your Jobs list.';
+  if(a.type==='schedule'){if(window.CF?.role!=='owner')return 'Only Armin can make the schedule.';if(!/^\d{4}-\d\d-\d\d$/.test(a.date||'')||!/^\d\d?:\d\d$/.test(a.start||''))return 'Date or start time is missing.';}
+  if((a.type==='material'||a.type==='note'||a.type==='schedule')&&!S.jobs.some(j=>j.job===a.job))return 'This job is not in your Jobs list.';
   return w[0]||'';
 }
 
@@ -778,6 +781,9 @@ async function confirmPlan(){
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!M${r}:Q${r}`,values:[[serial(a.date),null,frac(a.start),frac(a.end),a.address]]});
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!W${r}`,values:[['Added from Copperfield Office app: '+plan.text.slice(0,200)]]});
         done.push(a.worker+' '+fmtDate(a.date));
+      }else if(a.type==='schedule'){
+        await window.CF.api('schedAdd',{who:a.worker,date:a.date,job:a.job,start:String(a.start).padStart(5,'0')});
+        done.push(a.worker+' scheduled '+fmtDate(a.date));
       }else if(a.type==='material'){
         await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app']]});
         done.push('material for '+a.job);
