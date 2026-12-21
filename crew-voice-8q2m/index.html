@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797885130";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797885232";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -973,13 +973,14 @@ CF.who.then(m=>{
     function draw(){
       const tx=(typeof S!=='undefined'&&S.tx)||[];if(!tx.length)return;
       const mo=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
-      const g={c:{inc:0,cost:0},a:{pay:0,inc:0,cost:0}};
-      tx.filter(x=>x.month===mo).forEach(x=>{const bmo=/^BMO/i.test(x.acct),t=String(x.type).toLowerCase();
-        // his rule (Dec 21): company income = all money in to BMO + money in to RBC from others (Type Income); costs from both accounts
-        if(t==='income')g.c.inc+=num(x.in);if(t==='cost')g.c.cost+=num(x.out);if(t==='refund')g.c.cost-=num(x.in);
-        if(!bmo&&t==='armin income')g.a.pay+=num(x.in)});
-      const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div><div class="small">'+sub+'</div></div>';
-      $f('msplit').innerHTML=card('Company income',g.c.inc,'BMO + RBC from others · '+mo)+card('Company costs',g.c.cost,'BMO + RBC · '+mo)+card('Pay from Copperfield',g.a.pay,'BMO to your RBC · '+mo);
+      const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+v+'</div><div class="small">'+sub+'</div></div>';
+      // his Dec 21 ask: in and out must match the bank; read the month from the finance tab
+      if(!CF._wmw)CF._wmw=CF.api('get',{id:'FIN',range:"'Where the money went'!A5:L60"}).catch(()=>null);
+      CF._wmw.then(r=>{const v=Array.isArray(r)?r:(r&&r.values)||[];const x=v.find(z=>z[0]===mo);const box=$f('msplit');if(!x||!box)return;
+        const f=i=>x[i]&&x[i]!=='-'?x[i]:'$0';
+        box.innerHTML=card('All money in',f(1),'both accounts · '+mo)+card('All money out',f(4),'both accounts · '+mo)+card('Left in the bank',f(11),'in minus out · '+mo)+
+          card('Company income',f(2),'from jobs')+card('Company costs',f(5),'materials, crew, business')+card('Your personal spending',f(6),'bills, payments, home')+
+          card('Sent to Rosa',f(8),mo)+card('Paybilt',f(9),mo)+card('Other money in',f(3),'Rosa, Paybilt, refunds')});
       const rv=tx.filter(x=>/review/i.test(x.note||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
       const ask=tx.filter(x=>/ask armin/i.test(x.note||'')).length,gs=tx.filter(x=>/^guess/i.test(x.note||'')).length;
       $f('mreview').innerHTML=rv.length?'<h2>To check ('+rv.length+')</h2><div class="list">'+rv.slice(0,15).map(x=>'<div class="it"><div class="t n">'+(x.in?'+'+e(x.in):'−'+e(x.out))+' <span class="small">'+e(x.date)+'</span></div><div class="m"><bdi>'+e(x.who||x.desc)+'</bdi> · <span class="small"><bdi>'+e(x.note)+'</bdi></span></div></div>').join('')+'</div>'+(rv.length>15?'<p class="small">Plus '+(rv.length-15)+' more in the sheet.</p>':''):'';
