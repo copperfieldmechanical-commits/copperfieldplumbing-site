@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797831905";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797832130";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Copperfield">
 <link rel="apple-touch-icon" href="icon-180.png">
-<style>#say,#vbox{display:none!important}html.crew [data-t="money"],html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
+<style>#say,#vbox{display:none!important}html.crew #medit,html.crew #mdel,html.crew .delv,html.crew #addshift,html.crew #say{display:none!important}</style>
 <script>// Copperfield Office on the website: talks to Armin's Google script instead of Claude.
 (function(){
 const API='https://script.google.com/macros/s/AKfycbwRlE_QnlPlE0ODUFFwvdvsHGZog75tAHSCN3gdZ9Hknc06e2NfEYcwDDcc_D9DFAWAEA/exec';
@@ -188,7 +188,6 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <section id="home">
 <div id="vbox"><h2>Voice notes</h2><div class="list" id="vlist"></div></div>
 <div id="todaycal" style="display:none"><h2>Today on your calendar</h2><div class="list" id="todayev"></div></div>
-<div id="mypaybox" style="display:none"><h2>My pay</h2><div class="grid" id="mypay"></div></div>
 <div id="jnbox" style="display:none"><h2>Job notes</h2><div class="list" id="jnotes"></div></div>
 <h2>On site today</h2>
 <div class="list" id="crew"></div>
@@ -230,6 +229,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 </section>
 
 <section id="money">
+<style>html.crew #money>:not(#mypaybox){display:none!important}</style><div id="mypaybox" style="display:none"><h2>My pay</h2><div class="grid" id="mypay"></div></div>
 <h2>Money</h2>
 <div class="grid" id="moneytot"></div>
 <h2>By month</h2>
