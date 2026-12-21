@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797887163";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797887738";(function(){var B="1797887738";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -579,13 +579,13 @@ async function sendVoice(file,kind,raw){
   if(!blob){blob=file;type=file.type||'video/quicktime';ext=(String(file.name||'').split('.').pop()||'mov').toLowerCase()}
   if(blob.size>(kind==='video'?150e6:28e6)){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about '+(kind==='video'?'3 minutes':'1 minute')+'.</p>';return}
   const j={id:vStamp(),kind,at:new Date().toLocaleString('en-CA',{timeZone:tz,hour12:false}).replace(',',''),blob,ext,type,dur,video:kind==='video'&&!window.CF_SHOTS?file:null,shots:kind==='video'?(window.CF_SHOTS||null):null,parts:[],audioRef:'',rowAdded:false,created:Date.now()};
-  window.CF_SHOTS=null;j.kept=await VDB.put(j);
+  window.CF_SHOTS=null;window.CF_log&&CF_log('send '+kind+': '+Math.round(blob.size/1024)+' KB');j.kept=await VDB.put(j);window.CF_log&&CF_log('kept on phone: '+j.kept);
   return runJob(j);
 }
 async function runJob(j){
   const out=$('out');out.style.display='block';vRunning=true;let step='start',lock=null;
   try{lock=await navigator.wakeLock?.request?.('screen')}catch(e){}
-  const say=t=>{out.innerHTML='<p class="rep">'+esc(t)+'</p><p class="small">Keep this screen open until it says Saved ✓.</p>'};
+  const say=t=>{window.CF_log&&CF_log(t);out.innerHTML='<p class="rep">'+esc(t)+'</p><p class="small">Keep this screen open until it says Saved ✓.</p>'};
   try{
     if(!mcp)throw {message:'Google Sheets/Drive are not connected yet. Tap Allow access first.'};
     step='checking Drive';say('Checking Google Drive…');
@@ -621,13 +621,13 @@ async function runJob(j){
         pics=ids.length<fs.length?' Some pictures could not be added.':''}
       catch(e){pics=' The pictures could not be added, but the sound is saved.'}
     }
-    await VDB.del(j.id);window.CF_pendDone&&CF_pendDone();
+    await VDB.del(j.id);window.CF_pendDone&&CF_pendDone();window.CF_log&&CF_log('SAVED '+j.audioRef);
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
     window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Got it. Doing it now…';rowOf().then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{}).finally(()=>{const g=$('go');if(g&&!g.disabled)g.click()})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
     const kept=j.kept||memJobs[j.id];
-    window.CF_pendItem&&CF_pendItem(j.kind,'Not sent yet (stopped at: '+step+'). '+(e?.message||e?.code||'')+' Tap Send now below.',1);try{localStorage.removeItem('cf_rec')}catch(x){}
+    window.CF_log&&CF_log('FAILED at '+step+': '+(e?.message||e?.code||e));window.CF_pendItem&&CF_pendItem(j.kind,'Not sent yet (stopped at: '+step+'). '+(e?.message||e?.code||'')+' Tap Send now below.',1);try{localStorage.removeItem('cf_rec')}catch(x){}
     out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
   }finally{vRunning=false;try{lock?.release?.()}catch(e){}}
 }
@@ -918,6 +918,7 @@ btn.addEventListener('click', async () => {
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia || !window.MediaRecorder) { micBlocked('no camera access'); return; }
   let stream; try { stream = await md.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: {echoCancellation: true, noiseSuppression: true}}); } catch (e) { micBlocked(e?.name || String(e)); return; }
+  window.CF_log && CF_log('camera open');
   const box = document.createElement('div'); box.id = 'cam';
   box.innerHTML = '<video playsinline muted autoplay></video><div class="bar"><b><span class="dot"></span><span id="camt">0:00</span> · <span id="camn">0</span> photos · <span id="camr">0</span>/s</b><button type="button" class="no">Cancel</button><button type="button" class="go">Stop and send</button></div>';
   document.body.appendChild(box);
@@ -925,11 +926,13 @@ btn.addEventListener('click', async () => {
   const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
   let mr; try { mr = new MediaRecorder(new MediaStream(stream.getAudioTracks()), mt ? {mimeType: mt} : undefined); } catch (e) { stream.getTracks().forEach(t => t.stop()); box.remove(); micBlocked('recorder: ' + (e?.name || e)); return; }
   const chunks = [], shots = [], t0 = Date.now(); let cancel = false, busy = false, lastG = null, seen = 0;
+  window.CF_log && CF_log('recording, type ' + (mr.mimeType || mt || '?'));
   mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const tick = setInterval(async () => {
     const sec = (Date.now() - t0) / 1000; const s = Math.floor(sec);
     document.getElementById('camt').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     if (sec >= MAX_SEC) { stop(); return; }
+    if (s && s % 15 === 0 && s !== tick.l) { tick.l = s; window.CF_log && CF_log(s + 's, ' + seen + ' photos, ' + shots.length + ' kept, ' + chunks.length + ' sound parts'); }
     if (busy || !v.videoWidth) return; busy = true;
     seen++;
     try {
@@ -944,10 +947,11 @@ btn.addEventListener('click', async () => {
       document.getElementById('camn').textContent = seen; document.getElementById('camr').textContent = Math.round(seen / Math.max(1, sec)); window.CF_RATE = Math.round(seen / Math.max(1, sec));
     } catch (e) {} finally { busy = false; }
   }, SHOT_MS);
-  function stop() { clearInterval(tick); if (mr.state !== 'inactive') mr.stop(); }
+  function stop() { window.CF_log && CF_log('stop tapped'); clearInterval(tick); if (mr.state !== 'inactive') mr.stop(); }
   mr.onstop = () => {
     clearInterval(tick); stream.getTracks().forEach(t => t.stop()); box.remove(); if (cancel) return;
     const type = String(mr.mimeType || mt || 'audio/mp4').split(';')[0], blob = new Blob(chunks, {type});
+    window.CF_log && CF_log('stopped: sound ' + Math.round(blob.size / 1024) + ' KB, ' + shots.length + ' photos');
     if (blob.size < 1500) { toast('Too short, try again'); return; }
     const ext = /webm/.test(type) ? 'webm' : /aac/.test(type) ? 'aac' : 'm4a';
     window.CF_SHOTS = shots.map(x => ({t: x.t, b: x.b}));
@@ -1252,7 +1256,11 @@ document.addEventListener('click',async e=>{
 },true);
 })();
 </script>
-<script>// Owner list: a note shows the moment he taps Send, and a lost recording is never silent.
+<script>// Step log kept on the phone (survives a crash) + version label, so we can see where a send stops.
+window.CF_log=function(m){try{const a=JSON.parse(localStorage.getItem('cf_dbg')||'[]');a.push(new Date().toLocaleTimeString('en-CA',{hour12:false})+' '+String(m).slice(0,140));localStorage.setItem('cf_dbg',JSON.stringify(a.slice(-40)))}catch(e){}};
+window.addEventListener('error',e=>CF_log('ERROR '+(e.message||e.type)+' @'+(e.lineno||'')));
+window.addEventListener('unhandledrejection',e=>CF_log('ERROR '+((e.reason&&(e.reason.message||e.reason.code))||e.reason)));
+// Owner list: a note shows the moment he taps Send, and a lost recording is never silent.
 (function(){
 let item=null;
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1266,6 +1274,10 @@ const go=()=>{const l=document.getElementById('vlist');if(!l)return setTimeout(g
   let r=null;try{r=JSON.parse(localStorage.getItem('cf_rec')||'null')}catch(e){}
   if(r&&!item)CF_pendItem(r.kind||'video','This did not reach me: the phone closed the page before it was sent. If it is not under "not saved yet", please record it again.',1,r.at)};
 go();
+const lab=()=>{const h=document.getElementById('home');if(!h)return setTimeout(lab,1000);const d=document.createElement('details');d.style.cssText='margin:24px 0 8px;font-size:12px;opacity:.75';
+  d.innerHTML='<summary>App version '+E(window.CF_BUILD||'?')+' · last send log</summary><pre id="cfdbg" style="white-space:pre-wrap;font-size:11px"></pre>';h.appendChild(d);
+  d.addEventListener('toggle',()=>{let a=[];try{a=JSON.parse(localStorage.getItem('cf_dbg')||'[]')}catch(e){}document.getElementById('cfdbg').textContent=a.join('\n')||'(empty)'})};
+lab();
 })();
 </script>
 </body>
