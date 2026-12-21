@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797831598";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B="1797831748";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -77,7 +77,7 @@ const SAMPLE=async(input,opts)=>{
 SAMPLE.limits=async()=>({images:true});
 const TTS={speak:t=>new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0600-\u06FF]/.test(t)?'fa-IR':'en-CA';u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}})};
 if(CODE){
-  const who=api('me').then(m=>{window.CF.name=m.name;window.CF.role=m.role;document.documentElement.classList.toggle('crew',m.role!=='owner');return m});
+  const who=api('me').then(m=>{window.CF.name=m.name;window.CF.role=m.role;window.CF.full=m.full||m.name;const _w=document.getElementById('whoami');if(_w)_w.textContent=window.CF.full;document.documentElement.classList.toggle('crew',m.role!=='owner');return m});
   window.claude={use:async n=>{if(n==='mcp'){await who.catch(()=>{});return MCP}return n==='sample'?SAMPLE:null}};
   window.CF.who=who;
 }
@@ -163,6 +163,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div id="scroll">
 <header><div class="wrap">
 <h1>Copperfield <span>Office</span></h1>
+<div class="sub" id="whoami" style="font-weight:600"></div>
 <div class="sub" id="today">Your business in one place</div>
 </div></header>
 <div class="ask"><div class="wrap">
@@ -425,6 +426,7 @@ function showPlan(res,text){
   lastReply=res.reply||'';$('say').style.display=tts&&lastReply?'inline-block':'none';
   const _td=new Date().toLocaleDateString('en-CA',{timeZone:'America/Toronto'}),_n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   if(Array.isArray(res.actions))res.actions=res.actions.map(a=>{if(a&&a.type==='shift'&&/^\d{4}-\d\d-\d\d$/.test(a.date||'')&&a.date>_td){const ad=_n(a.address),j=S.jobs.find(j=>ad&&(ad.includes(_n(j.job))||_n(j.job).includes(ad)));res.reply='';return {type:'schedule',worker:a.worker,date:a.date,start:a.start,end:'',job:j?j.job:(a.address||''),note:''}}if(a&&a.type==='schedule')res.reply=String(res.reply||'').replace(/[^.\n]*(\$|pay|wage|earn|rate|estimat|حقوق|دستمزد)[^.\n]*[.\n]?/gi,'');return a});
+  if(window.CF?.role!=='owner'&&Array.isArray(res.actions))res.actions=res.actions.filter(a=>a&&(a.type==='note'||a.type==='material'));
   const acts=(Array.isArray(res.actions)?res.actions:[]).map(a=>{const c=check(a,res.actions);return {a,c}});
   plan={acts,text};
   const ok=acts.filter(x=>!x.c||x.c.startsWith('WARN:'));
@@ -453,7 +455,7 @@ async function ask(){
   try{
     let opts={modelTier:'default',cache:false},extra='';
     if(imgs.length){let ok=false;try{ok=!!(await sample.limits()).images}catch(e){}if(ok){opts.images=imgs;extra='\n\n'+imgs.length+' job-site photo(s) are attached (frames from a video if several look alike). Look at them: if he wants a job log, write one note action describing in plain English the work you can see (what was installed or done, progress, problems), together with what he said. Do not guess things you cannot see.'}else extra='\n\n(He attached photos but this view cannot send images.)'}
-    const r=await sample([{role:'user',content:SYS+'\n\nDATA:\n'+context()+extra+'\n\n'+(window.CF.name||'ARMIN').toUpperCase()+' SAYS:\n'+text}],opts);
+    const r=await sample([{role:'user',content:SYS+'\n\nDATA:\n'+context()+extra+(window.CF?.role==='owner'?'\n\nARMIN SAYS:\n':'\n\nCREW MEMBER '+(window.CF?.name||'')+' SAYS (this is not Armin. Crew input is only ever one of three things: work done for the job log, a note about a job, or materials. Use only "note" or "material" actions; never shift, schedule, todo, pay or anything else; for questions answer only from the jobs, job log and materials):\n')+text}],opts);
     const raw=String(r?.text||'');let res=null;
     try{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)res=JSON.parse(raw.slice(a,b+1))}catch(e){}
     if(!res)res={reply:raw||'(Claude sent an empty answer. Try again.)',actions:[]};
@@ -873,12 +875,14 @@ CF.who.then(m=>{
   sec.insertAdjacentHTML('beforeend','<h3>Team</h3><p class="small">Each person opens the app with their own link. Turn someone off and their link stops working right away. Their past hours stay.</p><div class="list" id="teamlist"><p class="small">Loading…</p></div><div class="btns"><input id="teamname" placeholder="New person\'s name" dir="auto" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit"><button class="pri" id="teamadd">Add</button></div><p class="small" id="teammsg"></p>');
   async function draw(){
     try{const rows=await CF.api('teamList');
-      $t('teamlist').innerHTML=rows.map(r=>'<div class="it"><div class="t">'+e(r.name)+(r.role==='owner'?' <span class="small">(you)</span>':'')+(r.active?'':' <span class="small">· off</span>')+'</div>'+(r.role==='owner'?'':'<div class="btns"><button class="tcopy" data-c="'+e(r.code)+'" data-n="'+e(r.name)+'">Copy link</button><button class="tset" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-a="'+(r.active?'No':'Yes')+'">'+(r.active?'Turn off':'Turn on')+'</button></div>')+'</div>').join('')||'<p class="small">No one yet.</p>';
+      $t('teamlist').innerHTML=rows.map(r=>'<div class="it"><div class="t">'+e(r.name)+(r.role==='owner'?' <span class="small">(you)</span>':'')+(r.active?'':' <span class="small">· off</span>')+'</div>'+(r.role==='owner'?'':'<div class="small" dir="auto">'+(r.full?e(r.full):'No full name yet')+'</div><div class="btns"><button class="tfull" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-f="'+e(r.full||'')+'">Full name</button><button class="tcopy" data-c="'+e(r.code)+'" data-n="'+e(r.name)+'">Copy link</button><button class="tset" data-r="'+r.row+'" data-n="'+e(r.name)+'" data-a="'+(r.active?'No':'Yes')+'">'+(r.active?'Turn off':'Turn on')+'</button></div>')+'</div>').join('')||'<p class="small">No one yet.</p>';
     }catch(x){$t('teamlist').innerHTML='<p class="small err">'+e(x.message||x)+'</p>'}
   }
   sec.addEventListener('click',async ev=>{
     const c=ev.target.closest('.tcopy');
     if(c){const u=link(c.dataset.c);try{await navigator.clipboard.writeText(u);$t('teammsg').textContent='Link for '+c.dataset.n+' copied. Send it to them by text.'}catch(x){$t('teammsg').textContent=u}return}
+    const f=ev.target.closest('.tfull');
+    if(f){const v=prompt('Full name for '+f.dataset.n+' (shows at the top of their app):',f.dataset.f||'');if(v===null)return;f.disabled=true;try{await CF.api('teamSet',{row:+f.dataset.r,name:f.dataset.n,full:v.trim()});$t('teammsg').textContent='Saved. '+f.dataset.n+' will see it next time the app opens.'}catch(x){$t('teammsg').textContent=x.message||String(x)}draw();return}
     const s=ev.target.closest('.tset');
     if(s){s.disabled=true;try{await CF.api('teamSet',{row:+s.dataset.r,name:s.dataset.n,active:s.dataset.a});$t('teammsg').textContent=s.dataset.n+(s.dataset.a==='No'?' is turned off.':' is turned on.')}catch(x){$t('teammsg').textContent=x.message||String(x)}draw();return}
     if(ev.target.id==='teamadd'){const n=$t('teamname').value.trim();if(!n)return;ev.target.disabled=true;
