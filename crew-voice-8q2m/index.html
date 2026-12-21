@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797883188";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797883586";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -314,6 +314,7 @@ function shiftLine(s){return '<div class="it'+tap(()=>shiftDetail(s))+'><div cla
 function owedCards(){return S.emp.map(e=>'<div class="card'+tap(()=>workerDetail(e))+'><div class="lbl"><bdi>'+esc(e.name)+'</bdi></div><div class="big n">'+esc(e.owed)+'</div><div class="small">'+esc(e.name==='Armin'?'Owner (draws tracked separately)':'Rate '+e.rate)+'</div></div>').join('')}
 function matItem(m){return '<div class="it'+tap(()=>matDetail(m))+'><div class="t"><bdi>'+esc(m.prod||m.said)+'</bdi> '+(/^no/i.test(m.bought)?'<span class="tag open">Not bought</span>':'<span class="tag">'+esc(m.bought)+'</span>')+'</div><div class="m"><bdi>'+esc([m.size,m.qty].filter(Boolean).join(' · '))+'</bdi> · <bdi>'+esc(m.job)+'</bdi></div></div>'}
 
+try{if(!Object.getOwnPropertyDescriptor(window,'S'))Object.defineProperty(window,'S',{get:()=>S,configurable:true})}catch(e){}
 function render(){
   REG.length=0;setTimeout(renderCal,0);
   const t=todayISO(),tf=fmtDate(t);
