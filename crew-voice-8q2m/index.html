@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797882120";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797882299";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -77,7 +77,7 @@ const SAMPLE=async(input,opts)=>{
 SAMPLE.limits=async()=>({images:true});
 const TTS={speak:t=>new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0600-\u06FF]/.test(t)?'fa-IR':'en-CA';u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}})};
 if(CODE){
-  const who=api('me').then(m=>{window.CF.name=m.name;window.CF.role=m.role;window.CF.full=m.full||m.name;const _w=document.getElementById('whoami');if(_w)_w.textContent=window.CF.full;document.documentElement.classList.toggle('crew',m.role!=='owner');return m});
+  const who=api('me').then(m=>{window.CF.name=m.name;window.CF.role=m.role;window.CF.full=m.full||m.name;window.CF.email=m.email||'';window.CF.gcid=m.gcid||'';const _w=document.getElementById('whoami');if(_w)_w.textContent=window.CF.full;document.documentElement.classList.toggle('crew',m.role!=='owner');return m});
   window.claude={use:async n=>{if(n==='mcp'){await who.catch(()=>{});return MCP}return n==='sample'?SAMPLE:null}};
   window.CF.who=who;
 }
@@ -1184,6 +1184,25 @@ window.CF_mypay=async function(){
     c('Total paid to you',f(paid),st?'since '+fd(st):'');
   box.style.display='';
 };
+// Crew: the first time they open Calendar without a connected Google email, ask them to connect it (for schedule alerts). No password ever goes through the app.
+(function(){
+  let shown=false;
+  function close(){const d=document.getElementById('gconn');if(d)d.remove()}
+  async function save(args,msg){try{const r=await CF.api('myEmail',args);CF.email=r.email;msg.textContent='✓ Connected: '+r.email+'. New schedules will show in your phone calendar.';setTimeout(close,2500)}catch(e){msg.textContent=(e&&e.message)||String(e)}}
+  function ask(){
+    if(shown||!window.CF||CF.role!=='crew'||CF.email)return;shown=true;
+    const d=document.createElement('div');d.id='gconn';d.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
+    d.innerHTML='<div style="background:var(--card,#fff);color:inherit;max-width:480px;width:100%;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))"><h3 style="margin:0 0 6px">Connect your Google calendar</h3><p class="small">Then your phone tells you where and when to start work each time Armin schedules you.</p><div id="gbtn" style="margin:10px 0"></div><div id="gmail" style="display:none"><input id="gm" type="email" inputmode="email" placeholder="your Gmail address" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;padding:0 12px"><div class="btns"><button class="pri" id="gsave" style="flex:1">Save</button></div></div><p class="small" id="gmsg"></p><div class="btns"><button id="glater" style="flex:1">Later</button></div></div>';
+    document.body.appendChild(d);
+    const msg=d.querySelector('#gmsg');d.querySelector('#glater').onclick=close;
+    const typed=()=>{d.querySelector('#gmail').style.display='';d.querySelector('#gsave').onclick=()=>save({email:d.querySelector('#gm').value},msg)};
+    if(CF.gcid){const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{try{google.accounts.id.initialize({client_id:CF.gcid,callback:r=>save({credential:r.credential},msg)});google.accounts.id.renderButton(d.querySelector('#gbtn'),{theme:'outline',size:'large',text:'continue_with',width:300})}catch(e){typed()}};s.onerror=typed;document.head.appendChild(s)}
+    else typed();
+  }
+  function check(){if((location.hash||'')==='#cal')setTimeout(ask,600)}
+  window.addEventListener('hashchange',check);
+  const w=()=>{if(!window.CF||!CF.role)return setTimeout(w,1500);check()};w();
+})();
 </script>
 </body>
 </html>
