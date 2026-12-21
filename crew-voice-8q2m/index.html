@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797831219";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
+<script>(function(){var B="1797831598";try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -173,7 +173,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div class="btns" id="media">
 <button type="button" class="pri lb big" id="voicebtn">🎙 Voice</button><input type="file" id="voicein" accept="audio/*" capture hidden>
 <button type="button" class="pri lb big" id="camBtn">🎥 Video</button><input type="file" id="videoin" accept="video/*" capture="environment" hidden>
-<label class="pri lb big" for="pics">📷 Photo</label><input type="file" id="pics" accept="image/*" multiple hidden>
+<label class="pri lb big" for="pics">📷 Photo</label><input type="file" id="pics" accept="image/*,video/*" multiple hidden>
 </div>
 <div id="thumbs"></div>
 <div class="out" id="out"></div>
@@ -187,6 +187,8 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <section id="home">
 <div id="vbox"><h2>Voice notes</h2><div class="list" id="vlist"></div></div>
 <div id="todaycal" style="display:none"><h2>Today on your calendar</h2><div class="list" id="todayev"></div></div>
+<div id="mypaybox" style="display:none"><h2>My pay</h2><div class="grid" id="mypay"></div></div>
+<div id="jnbox" style="display:none"><h2>Job notes</h2><div class="list" id="jnotes"></div></div>
 <h2>On site today</h2>
 <div class="list" id="crew"></div>
 <h2>Pay owed</h2>
@@ -290,7 +292,7 @@ async function load(fresh){
     S.emp=emp.map(r=>({name:r[0],rate:r[1],owed:r[2],status:r[3]||''}));
     S.jobs=jobs.filter(r=>r[0]).map(r=>({job:r[0],addr:r[1]||'',client:r[2]||'',partner:r[3]||'',status:r[4]||'',amount:r[5]||'',notes:r[6]||''}));
     S.mats=mats.map((r,i)=>({row:i+2,raw:r,job:r[0],date:r[1]||'',said:r[2]||'',prod:r[3]||'',size:r[4]||'',qty:r[5]||'',bought:r[6]||'',notes:r[7]||''})).filter(m=>m.job);
-    S.log=log.filter(r=>r[1]).map(r=>({date:r[0]||'',job:r[1],note:r[2]||'',ids:((String(r[5]||'').match(/ids:\s*([\w,-]+)/)||[])[1]||'').split(',').filter(Boolean)}));
+    S.log=log.filter(r=>r[1]).map(r=>({date:r[0]||'',job:r[1],note:r[2]||'',ids:((String(r[5]||'').match(/ids:\s*([\w,-]+)/)||[])[1]||'').split(',').filter(Boolean),src:String(r[4]||'')}));
     S.vn=vn.map((r,i)=>({row:i+2,at:r[0]||'',status:r[1]||'',kind:r[2]||'',job:r[3]||'',audio:r[4]||'',text:r[6]||'',kept:String(r[7]||'').split(',').map(x=>x.trim()).filter(Boolean)})).filter(v=>v.audio);
     S.tx=tx.filter(r=>r[0]).map(r=>({date:String(r[0]),acct:r[1]||'',desc:r[2]||'',in:r[3]||'',out:r[4]||'',type:r[5]||'',cat:r[6]||'',who:r[7]||'',note:r[8]||'',month:String(r[9]||String(r[0]).slice(0,7))}));
     $('status').textContent='';$('setup').style.display='none';
@@ -318,6 +320,7 @@ function render(){
   let day=S.shifts.filter(s=>s.date===tf),lbl='';
   if(!day.length&&S.shifts.length&&window.CF?.role==='owner'){const mx=Math.max(...S.shifts.map(s=>s.t));day=S.shifts.filter(s=>s.t===mx);lbl='Nothing logged for today yet. Last day: '+dLbl(day[0].date)};
   $('crew').innerHTML=(lbl?'<p class="small">'+esc(lbl)+'</p>':'')+day.map(shiftLine).join('');$('crew').style.display=$('crew').previousElementSibling.style.display=day.length?'':'none';
+  window.CF_todos&&CF_todos();window.CF_mypay&&CF_mypay();
   const vs=S.vn.filter(v=>!/^used/i.test(v.status)).slice(-8).reverse();$('vbox').style.display=vs.length?'block':'none';
   $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(v.at)+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns"><button class="usev" data-r="'+v.row+'">Use this</button><button class="delv" data-r="'+v.row+'">Delete</button></div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
   $('owed').innerHTML=owedCards();$('owed2').innerHTML=owedCards();
@@ -380,6 +383,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
   {"type":"shift","worker":"Armin|Ali|Sean|Pouyan","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","address":"exact address from the list"}  (24h times; one action per worker; "the crew/bachehaye khodam" means Armin, Ali, Sean, Pouyan only if he says so; never guess times)
   {"type":"material","job":"exact job name","said":"his words","product":"product name if known else empty","size":"","qty":""}
   {"type":"schedule","worker":"Sean|Pouyan|Ali|Armin","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM or empty","job":"exact job name","note":"short or empty"}  (a PLAN for today or a coming day: who should be at which job site and from what time, e.g. "Sean and Pouyan tomorrow 9:30 at Gainsborough" or Farsi like "fardaa saat 9:30 bachehaa boran ...", "اسکیجول", "برنامه فردا". Any day after today, or the words schedule/اسکیجول/برنامه, is ALWAYS a schedule, NEVER a shift. A schedule is open-ended: leave end EMPTY unless he says an end time himself; never assume 5 or 5:30. Between midnight and 5 AM, "tomorrow"/fardaa/فردا means the coming workday = TODAY's date (he has not slept yet). One action per person; several plans for one person on one day are fine (one action each). For a schedule never talk about pay, wages, rates, hours or money in reply. Shifts are only hours already worked, today or before)
+  {"type":"todo","job":"exact job name","items":[{"text":"one short task or point in English, e.g. Install shower valve in unit 2, or Kitchen drain is done","photo":number of the attached photo that shows it, or 0}]}  (Armin explaining a job: what must be done, what is done or not done, often with photos, frames from a video, or voice only. Split it into short separate items, one per task, and give each the photo that shows it. Use this, not "note", when he gives instructions or to-dos for a job. Only Armin)
   {"type":"note","job":"exact job name","note":"short note in English","said":"his words","photos":[numbers of the attached photos to save with this note, 1-based; only the ones that show what he talked about; [] if none]}
 - He speaks Farsi a lot, often through iPhone dictation, so job names, streets and English words come out in Persian script or misspelled. Match them to the closest job or address by sound, e.g. لنزدان/لنزداون = 710 Lansdowne, برادویو/برادوی = 898 Broadview, گینزبرو = 149 Gainsborough, لادر/لاودر = 477 Lauder, کینگستون = CFB Kingston, بنف = 134 Banff, ایتون = 114 Eaton, برچوود = 1613 Birchwood, ونرایت = 33 Wainwright, گرندویو = 79 Grandview. Names: آرمین/من = Armin (he is Armin, so "I/me/من" = Armin), علی = Ali, سین/شان = Sean, پویان = Pouyan. Persian digits (۰-۹) and words like "نه تا پنج" = 9 to 5; work hours are daytime, so "۵" as an end time means 17:00. "پکس" = PEX, "میکی موس" = Mickey Mouse clamp, "باندل/بسته" = bundle.
 - If you understand most of it, propose the actions and ask only about the missing part. Do not refuse because it is in Farsi.
@@ -389,6 +393,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 function describe(a){
   const jobShort=x=>String(x||'').replace(/,? (Toronto|Markham|Richmond Hill|Mississauga|Kingston|North York),? ON.*$/,'').replace(/ Avenue/,' Ave');
   if(a.type==='shift')return {title:a.worker+' · hours',line:`${fmtDate(a.date)} · ${h12(a.start)}–${h12(a.end)}`,sub:jobShort(a.address)};
+  if(a.type==='todo'){const p=[...new Set((a.items||[]).map(x=>+x.photo).filter(n=>n>=1&&n<=imgs.length))].map(n=>imgs[n-1]);return {title:'Job notes · '+a.job,line:(a.items||[]).map(x=>'☐ '+x.text).join('  '),sub:p.length?p.length+' photo(s) will be saved with the notes':'',p}}
   if(a.type==='schedule')return {title:'Schedule · '+a.worker,line:fmtDate(a.date)+' · start '+h12(a.start)+(a.end?' – until '+h12(a.end):''),sub:a.job+(a.note?' · '+a.note:'')};
   if(a.type==='material')return {title:'Material · '+a.job,line:[a.product||a.said,a.size].filter(Boolean).join(' · '),sub:a.qty?'Qty: '+a.qty:''};
   if(a.type==='note'){const p=pics(a);return {title:'Job note · '+a.job,line:a.note,sub:p.length?p.length+' photo(s) will be saved to Drive':'',p}}
@@ -410,7 +415,8 @@ function check(a,all){
     if(S.shifts.some(s=>s.worker===a.worker&&s.date===fmtDate(a.date)))w.push('WARN:This person already has a shift on this day. Make sure it is not a double entry.');
   }
   if(a.type==='schedule'){if(window.CF?.role!=='owner')return 'Only Armin can make the schedule.';if(!/^\d{4}-\d\d-\d\d$/.test(a.date||'')||!/^\d\d?:\d\d$/.test(a.start||''))return 'Date or start time is missing.';if(a.end&&!/^\d\d?:\d\d$/.test(a.end))a.end='';}
-  if((a.type==='material'||a.type==='note'||a.type==='schedule')&&!S.jobs.some(j=>j.job===a.job))return 'This job is not in your Jobs list.';
+  if(a.type==='todo'){if(window.CF?.role!=='owner')return 'Only Armin can add job notes.';if(!Array.isArray(a.items)||!a.items.length)return 'No notes found.';}
+  if((a.type==='material'||a.type==='note'||a.type==='schedule'||a.type==='todo')&&!S.jobs.some(j=>j.job===a.job))return 'This job is not in your Jobs list.';
   return w[0]||'';
 }
 
@@ -613,7 +619,7 @@ async function runJob(j){
       catch(e){pics=' The pictures could not be added, but the sound is saved.'}
     }
     await VDB.del(j.id);
-    out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
+    out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
     window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='The text is in the box above. Check it and tap Send.'}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
@@ -654,7 +660,7 @@ $('voicebtn').addEventListener('click',async()=>{
     const type=String(mr.mimeType||mt||'audio/mp4').split(';')[0];const blob=new Blob(s.chunks,{type});
     if(blob.size<1500){toast('Too short, try again');return}
     const ext=/webm/.test(type)?'webm':/aac/.test(type)?'aac':'m4a';
-    sendVoice(new File([blob],'voice.'+ext,{type}),'voice',true)};
+    const rk=window.CF_REPORT||window.CF?.role!=='owner';window.CF_REPORT=false;sendVoice(new File([blob],'voice.'+ext,{type}),rk?'report':'voice',true)};
   mr.start(1000);$('rec').hidden=false;startMeter(stream);
 });
 $('rstop').addEventListener('click',()=>{if(recS&&recS.mr.state!=='inactive')recS.mr.stop()});
@@ -785,6 +791,10 @@ async function confirmPlan(){
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!M${r}:Q${r}`,values:[[serial(a.date),null,frac(a.start),frac(a.end),a.address]]});
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!W${r}`,values:[['Added from Copperfield Office app: '+plan.text.slice(0,200)]]});
         done.push(a.worker+' '+fmtDate(a.date));
+      }else if(a.type==='todo'){
+        const its=[];for(const x of a.items){let pid='';const n=+x.photo;if(n>=1&&n<=imgs.length){try{pid=await putFile(todayISO()+' job note '+Date.now()+'.jpg',imgs[n-1],'image/jpeg')}catch(e){}}its.push({text:String(x.text||''),photo:pid})}
+        await window.CF.api('todoAdd',{job:a.job,items:its});
+        done.push(its.length+' job note(s) for '+a.job);
       }else if(a.type==='schedule'){
         await window.CF.api('schedAdd',{who:a.worker,date:a.date,job:a.job,start:String(a.start).padStart(5,'0'),end:a.end?String(a.end).padStart(5,'0'):'',note:a.note||''});
         done.push(a.worker+' scheduled '+fmtDate(a.date));
@@ -794,7 +804,7 @@ async function confirmPlan(){
       }else if(a.type==='note'){
         const p=pics(a);let link='';
         if(p.length){try{link=await savePhotos(a.job,p);done.push(p.length+' photo(s) to Drive')}catch(e){fail.push('Photos: '+(e?.message||e?.code||e))}}
-        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Job Log!A1',values:[[todayISO(),a.job,a.note,a.said||plan.text.slice(0,200),'Copperfield Office app',link?p.length+' photo(s): '+link:'']]});
+        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Job Log!A1',values:[[todayISO(),a.job,a.note,a.said||plan.text.slice(0,200),(window.CF?.role==='owner'?'Armin note':'Copperfield Office app · '+(window.CF?.name||'')),link?p.length+' photo(s): '+link:'']]});
         done.push('note for '+a.job);
       }
     }catch(e){fail.push(describe(a).title+': '+(e?.code||e?.message||e))}
@@ -1003,9 +1013,15 @@ CF.who.then(me=>{
     d.innerHTML='<div style="background:var(--card,#fff);color:inherit;max-width:480px;width:100%;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.2)">'+html+'</div>';return d};
   const steps='<p class="small">Location is turned off for this app. To turn it on:</p><ol class="small" style="margin:6px 0 10px 18px;padding:0"><li>In Safari, tap <b>aA</b> (or the page menu) next to the address.</li><li>Tap <b>Website Settings</b> → <b>Location</b> → <b>Allow</b>.</li><li>If it still won\'t ask: iPhone <b>Settings</b> → <b>Privacy & Security</b> → <b>Location Services</b> → <b>Safari Websites</b> → <b>While Using</b>.</li></ol><p class="small">Then tap Clock in again.</p><div class="btns"><button class="pri lpno">OK</button></div>';
   // after Clock out: a thank-you and a nudge to leave a note of the day's work
-  function thanks(){const d=pop('<div style="text-align:center"><p style="font-size:20px;font-weight:600;margin:4px 0 6px">Thank you for today\'s hard work!</p><p style="margin:0 0 14px">A quick note of what you did helps a lot.</p></div><div class="btns"><button class="pri" id="tnote" style="flex:1">🎙 Add note</button><button id="tlater" style="flex:1">Later</button></div>');
-    d.querySelector('#tnote').onclick=()=>{d.remove();const v=$c('voicebtn');if(v){window.scrollTo(0,0);v.click()}};
-    d.querySelector('#tlater').onclick=()=>d.remove();}
+  function thanks(){const d=pop('<div style="text-align:center"><p style="font-size:20px;font-weight:600;margin:4px 0 6px">Thank you for today\'s hard work!</p><p style="margin:0 0 14px">A quick note of what you did helps a lot.</p></div><div id="tbody"><div class="btns"><button class="pri" id="tvoice" style="flex:1">🎙 Voice</button><button class="pri" id="ttext" style="flex:1">✍️ Text</button><button class="pri" id="tvid" style="flex:1">🎥 Video</button></div><div class="btns"><button id="tlater" style="flex:1">Later</button></div></div>');
+    d.querySelector('#tvoice').onclick=()=>{d.remove();window.CF_REPORT=true;const v=$c('voicebtn');if(v){window.scrollTo(0,0);v.click()}};
+    d.querySelector('#tvid').onclick=()=>{d.remove();const v=$c('camBtn');if(v){window.scrollTo(0,0);v.click()}};
+    d.querySelector('#tlater').onclick=()=>d.remove();
+    d.querySelector('#ttext').onclick=()=>{const tb=d.querySelector('#tbody');tb.innerHTML='<textarea id="tnote" dir="auto" rows="4" style="width:100%;box-sizing:border-box" placeholder="What did you do today? Farsi or English"></textarea><div class="btns"><button class="pri" id="tsave" style="flex:1">Save note</button><button id="tlater2" style="flex:1">Later</button></div><p class="small" id="tmsg2"></p>';
+      tb.querySelector('#tnote').focus();tb.querySelector('#tlater2').onclick=()=>d.remove();
+      tb.querySelector('#tsave').onclick=async()=>{const t=tb.querySelector('#tnote').value.trim(),m=tb.querySelector('#tmsg2'),b=tb.querySelector('#tsave');if(!t)return;b.disabled=true;m.textContent='Saving…';
+        try{const r=await CF.api('textReport',{text:t});m.textContent='✓ Saved'+(r&&r.job?' to the Job Log for '+r.job:'')+'.';setTimeout(()=>d.remove(),1800);try{load(true)}catch(x){}}
+        catch(err){b.disabled=false;m.textContent='Not saved: '+(err?.message||err)}}};}
   function go(){
     const b=$c('clockbtn'),m=$c('clockmsg');
     b.disabled=true;m.dataset.keep='1';m.textContent='Checking where you are…';
@@ -1097,6 +1113,60 @@ document.addEventListener('click',async ev=>{
     const el=document.getElementById('jrsum');if(el)el.textContent=r.text||'';}
   catch(err){const el=document.getElementById('jrsum');if(el)el.textContent='Summary not available right now.'}
 });
+</script>
+<script>// Job notes on Home: Armin's to-dos per job (from photo/video/voice). Everyone reads; only Armin ticks Done or removes.
+(function(){
+const $t=id=>document.getElementById(id);
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rows=[],busy=false;
+function draw(){
+  const box=$t('jnbox'),list=$t('jnotes');if(!box||!list)return;
+  const own=window.CF&&CF.role==='owner',by={};
+  rows.forEach(r=>{(by[r.job]=by[r.job]||[]).push(r)});
+  const ks=Object.keys(by).filter(k=>by[k].some(r=>!r.done)||by[k].length);
+  box.style.display=ks.length?'':'none';
+  list.innerHTML=ks.map(k=>{const open=by[k].filter(r=>!r.done),done=by[k].filter(r=>r.done).slice(-3);
+    return '<div class="it"><div class="t"><bdi>'+E(k)+'</bdi> <span class="small">'+open.length+' open</span></div>'+open.concat(done).map(r=>
+      '<label class="m" dir="auto" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0'+(r.done?';opacity:.6':'')+'"><input type="checkbox" class="tdchk" data-row="'+r.row+'"'+(r.done?' checked':'')+(own?'':' disabled')+' style="width:20px;height:20px;flex:none;margin-top:2px"><span style="flex:1'+(r.done?';text-decoration:line-through':'')+'">'+E(r.text)+'</span>'+
+      (r.ids.length?'<button type="button" class="tdpic ghost" data-row="'+r.row+'" style="min-height:28px;padding:0 8px">📷</button>':'')+
+      (own?'<button type="button" class="tddel ghost" data-row="'+r.row+'" style="min-height:28px;padding:0 8px" aria-label="Remove">✕</button>':'')+'</label>').join('')+'</div>'}).join('');
+}
+window.CF_todos=async function(){
+  if(!window.CF||!CF.api||!CF.role){setTimeout(window.CF_todos,1500);return}
+  if(busy)return;busy=true;
+  try{const r=await CF.api('get',{id:'BJM',range:'Job Notes!A2:G2000'});const v=Array.isArray(r)?r:(r&&r.values)||[];
+    rows=v.map((x,i)=>({row:i+2,date:x[0],job:x[1],text:x[2]||'',ids:String(x[3]||'').split(',').filter(Boolean),done:/^done/i.test(x[4]||'')})).filter(x=>x.text&&x.job);draw()}
+  catch(e){}finally{busy=false}
+};
+const find=row=>rows.find(r=>r.row===+row);
+document.addEventListener('change',async e=>{const c=e.target.closest&&e.target.closest('.tdchk');if(!c)return;
+  if(!(window.CF&&CF.role==='owner')){c.checked=!c.checked;return}
+  const r=find(c.dataset.row);if(!r)return;c.disabled=true;
+  try{await CF.api('todoSet',{row:r.row,text:r.text,done:c.checked});r.done=c.checked;draw()}catch(err){c.checked=!c.checked;alert('Not saved: '+(err&&err.message||err))}finally{c.disabled=false;CF_todos()}
+});
+document.addEventListener('click',async e=>{
+  const d=e.target.closest&&e.target.closest('.tddel');
+  if(d){e.preventDefault();if(!(window.CF&&CF.role==='owner'))return;const r=find(d.dataset.row);if(!r||!confirm('Remove this note?'))return;
+    try{await CF.api('todoSet',{row:r.row,text:r.text,del:true})}catch(err){alert('Not removed: '+(err&&err.message||err))}CF_todos();return}
+  const p=e.target.closest&&e.target.closest('.tdpic');
+  if(p){e.preventDefault();const r=find(p.dataset.row);if(!r)return;p.disabled=true;p.textContent='…';const urls=[];
+    try{for(const id of r.ids){const f=await CF.api('fileGet',{fileId:id});if(f&&f.base64){const bin=atob(f.base64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);urls.push(URL.createObjectURL(new Blob([u8],{type:f.mime||'image/jpeg'})))}}
+      if(urls.length&&typeof play==='function')play(urls,r.text)}catch(err){}finally{p.disabled=false;p.textContent='📷'}}
+});
+})();
+// Crew only: their own pay (pending, this month, this year, since hired). Data is only their own rows.
+window.CF_mypay=function(){
+  const box=document.getElementById('mypaybox'),g=document.getElementById('mypay');if(!box||!g)return;
+  if(!window.CF||!CF.role){setTimeout(window.CF_mypay,1500);return}
+  if(CF.role==='owner'||typeof S==='undefined'){box.style.display='none';return}
+  const me=CF.name,sh=(S.shifts||[]).filter(s=>!me||s.worker===me),n=x=>Number(String(x||'').replace(/[^0-9.-]/g,''))||0;
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  let mo=0,yr=0,all=0;sh.forEach(s=>{const a=n(s.amt),d=new Date(s.t);all+=a;if(d.getFullYear()===y){yr+=a;if(d.getMonth()===m)mo+=a}});
+  const e=(S.emp||[]).find(x=>!me||x.name===me),f=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const c=(l,v)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+v+'</div></div>';
+  g.innerHTML=c('Pending',e?String(e.owed):'$0.00')+c('This month',f(mo))+c('This year',f(yr))+c('Since you started',f(all));
+  box.style.display='';
+};
 </script>
 </body>
 </html>
