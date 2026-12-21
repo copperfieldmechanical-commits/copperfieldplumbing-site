@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var B="1797832130";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>(function(){var B="1797832416";function chk(){try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -953,7 +953,7 @@ btn.addEventListener('click', async () => {
 });
 })();
 </script>
-<script>// Owner only: money split (company BMO / Armin RBC) and rows to check.
+<script>// Owner only: this month's company money (his Dec 21 rule) and rows to check.
 (function(){
 if(!window.CF||!CF.who)return;
 const $f=id=>document.getElementById(id);
@@ -972,10 +972,11 @@ CF.who.then(m=>{
       const mo=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
       const g={c:{inc:0,cost:0},a:{pay:0,inc:0,cost:0}};
       tx.filter(x=>x.month===mo).forEach(x=>{const bmo=/^BMO/i.test(x.acct),t=String(x.type).toLowerCase();
-        if(bmo){if(t==='income')g.c.inc+=num(x.in);if(t==='cost')g.c.cost+=num(x.out);if(t==='refund')g.c.cost-=num(x.in)}
-        else{if(t==='armin income')g.a.pay+=num(x.in);if(t==='income')g.a.inc+=num(x.in);if(t==='cost')g.a.cost+=num(x.out);if(t==='refund')g.a.cost-=num(x.in)}});
+        // his rule (Dec 21): company income = all money in to BMO + money in to RBC from others (Type Income); costs from both accounts
+        if(t==='income')g.c.inc+=num(x.in);if(t==='cost')g.c.cost+=num(x.out);if(t==='refund')g.c.cost-=num(x.in);
+        if(!bmo&&t==='armin income')g.a.pay+=num(x.in)});
       const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div><div class="small">'+sub+'</div></div>';
-      $f('msplit').innerHTML=card('Company income',g.c.inc,'BMO · '+mo)+card('Company costs',g.c.cost,'BMO · '+mo)+card('Pay from Copperfield',g.a.pay,'Armin, RBC · '+mo)+card('Armin costs',g.a.cost,'RBC · '+mo);
+      $f('msplit').innerHTML=card('Company income',g.c.inc,'BMO + RBC from others · '+mo)+card('Company costs',g.c.cost,'BMO + RBC · '+mo)+card('Pay from Copperfield',g.a.pay,'BMO to your RBC · '+mo);
       const rv=tx.filter(x=>/review/i.test(x.note||'')).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
       const ask=tx.filter(x=>/ask armin/i.test(x.note||'')).length,gs=tx.filter(x=>/^guess/i.test(x.note||'')).length;
       $f('mreview').innerHTML=rv.length?'<h2>To check ('+rv.length+')</h2><div class="list">'+rv.slice(0,15).map(x=>'<div class="it"><div class="t n">'+(x.in?'+'+e(x.in):'−'+e(x.out))+' <span class="small">'+e(x.date)+'</span></div><div class="m"><bdi>'+e(x.who||x.desc)+'</bdi> · <span class="small"><bdi>'+e(x.note)+'</bdi></span></div></div>').join('')+'</div>'+(rv.length>15?'<p class="small">Plus '+(rv.length-15)+' more in the sheet.</p>':''):'';
