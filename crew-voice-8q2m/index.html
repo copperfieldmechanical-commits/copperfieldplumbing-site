@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797904369";(function(){var B="1797904369";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797904839";(function(){var B="1797904839";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -374,7 +374,7 @@ Partners (Hero Plumbing: Hassan, Mohammad, Amir; AMCO: Amir Malekzadeh) are not 
 Jobs (name | address | status | client): ${S.jobs.map(j=>`${j.job} | ${j.addr} | ${j.status} | ${j.client}`).join(' ;; ')}
 Job site addresses used in the time sheet (copy one exactly for shifts): ${sites.join(' ;; ')}
 Shifts in the last 8 days: ${recent.join(' ;; ')}
-Open material list (not bought): ${S.mats.filter(m=>/^no/i.test(m.bought)).map(m=>`${m.job}: ${m.prod} ${m.size} ${m.qty}`).join(' ;; ')}
+Material list rows (row id, job, product | size | qty | bought): ${S.mats.map(m=>`#${m.row} ${m.job}: ${m.prod||m.said} | ${m.size} | ${m.qty} | ${m.bought||'No'}`).join(' ;; ')}
 Known product names: "[ PIPE ] - PEX B - Straight" (1/2" bundle 25 pcs, 3/4" bundle 10 pcs, colors blue cold, red hot, white), "Lyncar-Pex Suspension Support Clamp" (= Mickey Mouse clamp). Voice typing may turn 1/2 into "7 inch".`;
 }
 const SYS=`You are the assistant inside Copperfield Office, the business app of Armin, owner of Copperfield Mechanical (plumbing, Toronto). He talks in Persian or English, often by voice. Turn what he says into actions for his Google Sheets, or answer questions from the data given.
@@ -383,7 +383,8 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 - reply: ONE short line (under 15 words), friendly, in the language he used: Farsi if he wrote or spoke Farsi (Persian script or Finglish), English if he used English. He often mixes Farsi with English words for jobs and materials; read both. Everything written to the sheets (addresses, job names, product, size, qty, note) must be in English, except "said", which keeps his own words. If you add actions, the reply just says what you understood; the app shows the rows and the Confirm button itself. If something needed is missing (date, times, job, worker), ask for it in reply and return no action for that part.
 - Action types:
   {"type":"shift","worker":"Armin|Ali|Sean|Pouyan","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","address":"exact address from the list"}  (24h times; one action per worker; "the crew/bachehaye khodam" means Armin, Ali, Sean, Pouyan only if he says so; never guess times)
-  {"type":"material","job":"exact job name","said":"his words","product":"product name if known else empty","size":"","qty":""}
+  {"type":"material","job":"exact job name","said":"his words","product":"product name if known else empty","size":"","qty":"","row":row id number of an item already on that job's list that this changes, else 0}  (if the item is already on the job's list, NEVER add it again: give its row and the new product/size/qty, e.g. he changes the quantity. Only row 0 for an item not on the list.)
+  {"type":"matdel","job":"exact job name","row":row id number,"product":"its product as listed"}  (he says to remove or take off an item from a job's material list, or says it is not needed)
   {"type":"schedule","worker":"Sean|Pouyan|Ali|Armin","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM or empty","job":"exact job name","note":"short or empty"}  (a PLAN for today or a coming day: who should be at which job site and from what time, e.g. "Sean and Pouyan tomorrow 9:30 at Gainsborough" or Farsi like "fardaa saat 9:30 bachehaa boran ...", "اسکیجول", "برنامه فردا". Any day after today, or the words schedule/اسکیجول/برنامه, is ALWAYS a schedule, NEVER a shift. A schedule is open-ended: leave end EMPTY unless he says an end time himself; never assume 5 or 5:30. Between midnight and 5 AM, "tomorrow"/fardaa/فردا means the coming workday = TODAY's date (he has not slept yet). One action per person; several plans for one person on one day are fine (one action each). For a schedule never talk about pay, wages, rates, hours or money in reply. Shifts are only hours already worked, today or before)
   {"type":"todo","job":"exact job name","items":[{"text":"one short task or point in English, e.g. Install shower valve in unit 2, or Kitchen drain is done","photo":number of the attached photo that shows it, or 0}]}  (Armin explaining a job: what must be done, what is done or not done, often with photos, frames from a video, or voice only. Split it into short separate items, one per task, and give each the photo that shows it. Use this, not "note", when he gives instructions or to-dos for a job. Only Armin)
   {"type":"note","job":"exact job name","note":"short note in English","said":"his words","photos":[numbers of the attached photos to save with this note, 1-based; only the ones that show what he talked about; [] if none]}
@@ -397,6 +398,8 @@ function describe(a){
   if(a.type==='shift')return {title:a.worker+' · hours',line:`${fmtDate(a.date)} · ${h12(a.start)}–${h12(a.end)}`,sub:jobShort(a.address)};
   if(a.type==='todo'){const p=[...new Set((a.items||[]).map(x=>+x.photo).filter(n=>n>=1&&n<=imgs.length))].map(n=>imgs[n-1]);return {title:'Job notes · '+a.job,line:(a.items||[]).map(x=>'☐ '+x.text).join('  '),sub:p.length?p.length+' photo(s) will be saved with the notes':'',p}}
   if(a.type==='schedule')return {title:'Schedule · '+a.worker,line:fmtDate(a.date)+' · start '+h12(a.start)+(a.end?' – until '+h12(a.end):''),sub:a.job+(a.note?' · '+a.note:'')};
+  if(a.type==='matdel')return {title:'Remove material · '+a.job,line:a.product||('row '+a.row),sub:''};
+  if(a.type==='material'&&+a.row>0)return {title:'Change material · '+a.job,line:[a.product||a.said,a.size].filter(Boolean).join(' · '),sub:a.qty?'Qty: '+a.qty:''};
   if(a.type==='material')return {title:'Material · '+a.job,line:[a.product||a.said,a.size].filter(Boolean).join(' · '),sub:a.qty?'Qty: '+a.qty:''};
   if(a.type==='note'){const p=pics(a);return {title:'Job note · '+a.job,line:a.note,sub:p.length?p.length+' photo(s) will be saved to Drive':'',p}}
   return {title:'Unknown item',line:'',sub:''};
@@ -418,6 +421,9 @@ function check(a,all){
   }
   if(a.type==='schedule'){if(window.CF?.role!=='owner')return 'Only Armin can make the schedule.';if(!/^\d{4}-\d\d-\d\d$/.test(a.date||'')||!/^\d\d?:\d\d$/.test(a.start||''))return 'Date or start time is missing.';if(a.end&&!/^\d\d?:\d\d$/.test(a.end))a.end='';}
   if(a.type==='todo'){if(window.CF?.role!=='owner')return 'Only Armin can add job notes.';if(!Array.isArray(a.items)||!a.items.length)return 'No notes found.';}
+  if(a.type==='material'&&!(+a.row>0)){const k=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const d=S.mats.find(m=>m.job===a.job&&k(m.prod)&&k(m.prod)===k(a.product)&&k(m.size)===k(a.size));if(d)a.row=d.row}
+  if((a.type==='matdel'||(a.type==='material'&&+a.row>0))&&window.CF?.role!=='owner')return 'Only Armin can change or remove items on the list.';
+  if(a.type==='matdel'||(a.type==='material'&&+a.row>0)){const m=S.mats.find(x=>x.row===+a.row);if(!m||m.job!==a.job)return 'That item is not on this job list.';a._m=m}
   if((a.type==='material'||a.type==='note'||a.type==='schedule'||a.type==='todo')&&!S.jobs.some(j=>j.job===a.job))return 'This job is not in your Jobs list.';
   return w[0]||'';
 }
@@ -786,7 +792,7 @@ document.addEventListener('click',async e=>{
 async function nextRow(w){const v=await get(TS,`${w}!M7:M506`,true);return 7+v.length}
 async function confirmPlan(){
   if(!plan)return;const btn=$('ok');btn.disabled=true;btn.textContent='Saving…';
-  const done=[],fail=[],UN=[],AU=window.CF_AUTO,TG=AU?' · vn '+String(AU.audio).slice(-8):'';
+  const DELS=[],done=[],fail=[],UN=[],AU=window.CF_AUTO,TG=AU?' · vn '+String(AU.audio).slice(-8):'';
   for(const {a,c} of plan.acts){
     if(c&&!c.startsWith('WARN:'))continue;
     try{
@@ -802,6 +808,12 @@ async function confirmPlan(){
       }else if(a.type==='schedule'){
         await window.CF.api('schedAdd',{who:a.worker,date:a.date,job:a.job,start:String(a.start).padStart(5,'0'),end:a.end?String(a.end).padStart(5,'0'):'',note:a.note||''});UN.push({t:'s',p:a.worker,d:a.date,j:a.job,st:String(a.start).padStart(5,'0')});
         done.push(a.worker+' scheduled '+fmtDate(a.date));
+      }else if(a.type==='matdel'){
+        DELS.push(a);done.push('removed '+(a.product||'item')+' from '+a.job);
+      }else if(a.type==='material'&&+a.row>0&&a._m){
+        const m=a._m,cur=(await get(BJM,'Materials!A'+m.row+':H'+m.row,true))[0]||[];if((cur[0]||'')!==m.job||(cur[3]||'')!==(m.raw[3]||''))throw {message:'the list changed, refresh'};
+        await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!D'+m.row+':F'+m.row,values:[[a.product||m.prod,a.size||m.size,a.qty||m.qty]]});
+        done.push('changed '+(a.product||m.prod)+' for '+a.job);
       }else if(a.type==='material'){
         await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app'+TG]]});UN.push({t:'m',h:'Added from Copperfield Office app'+TG});
         done.push('material for '+a.job);
@@ -815,6 +827,7 @@ async function confirmPlan(){
   }
   plan=null;
   $('out').innerHTML='<p class="rep">'+(done.length?'Added ✓':'')+'</p>'+(fail.length?'<p class="err">'+esc('Not saved: '+fail.join(' | '))+'</p>':'');
+  for(const a of DELS.sort((x,y)=>y.row-x.row)){try{await window.CF.api('deleteRow',{sheetId:2086516044,row:a._m.row,check:{col:1,value:a._m.job}})}catch(e){fail.push('Remove '+(a.product||'')+': '+(e?.message||e))}}
   if(AU){window.CF_AUTO=null;usingVoice=0;try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+AU.row,values:[['done: '+(done.join(', ')||'nothing saved')+(fail.length?' · not saved: '+fail.join('; '):'')]]});await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!H'+AU.row,values:[[JSON.stringify(UN)]]})}catch(e){}}
   if(done.length){if(usingVoice){try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+usingVoice,values:[['used']]})}catch(e){}usingVoice=0}$('ask').value='';imgs=[];showThumbs();load(true)}
 }
