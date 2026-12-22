@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797908517";(function(){var B="1797908517";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797908715";(function(){var B="1797908715";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1101,26 +1101,7 @@ document.addEventListener('click',async e=>{
 })();
 </script>
 <script>// Schedule: Armin puts a person on a job for a day; it shows in that person's Calendar tab.
-(function(){
-if(!window.CF||!CF.who)return;
-const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-CF.who.then(me=>{
-  if(me.role!=='owner')return;
-  const t=document.getElementById('cdaytitle');if(!t)return;
-  t.insertAdjacentHTML('beforebegin','<div class="btns" style="position:relative;z-index:3;margin-top:12px"><button type="button" id="schedbtn" class="pri" style="width:100%;min-height:46px;font-size:16px">+ Add someone to the schedule</button></div>');
-  document.getElementById('schedbtn').addEventListener('click',()=>{try{
-    const jobs=(typeof S!=='undefined'?S.jobs:[]).filter(j=>!/cancel|closed|not won|quote|completed/i.test(j.status)).map(j=>j.job);
-    const day=(typeof calSel!=='undefined'&&calSel)||new Date().toISOString().slice(0,10);
-    openD('Add to schedule','<label class="fl">Who<select id="sc_w">'+WORKERS.concat(["Hassan's team (Hassan, Mohammad, Amir)"]).map(w=>'<option>'+e(w)+'</option>').join('')+'</select></label><label class="fl">Date<input type="date" id="sc_d" value="'+e(day)+'"></label><label class="fl">Job site<select id="sc_j">'+jobs.map(j=>'<option>'+e(j)+'</option>').join('')+'</select></label><label class="fl">Start<input type="time" id="sc_s" value="09:30"></label><label class="fl">End (optional)<input type="time" id="sc_e"></label><label class="fl">Note (optional)<input id="sc_n" dir="auto"></label><div class="btns"><button class="pri" id="sc_ok">Save</button></div><p class="small" id="sc_msg"></p>');
-  }catch(err){(window.toast||alert)('Schedule form did not open: '+(err&&err.message||err))}});
-  document.addEventListener('click',async ev=>{
-    if(ev.target.id!=='sc_ok')return;const b=ev.target,m=document.getElementById('sc_msg');b.disabled=true;m.textContent='Saving…';
-    try{await CF.api('schedAdd',{who:document.getElementById('sc_w').value,date:document.getElementById('sc_d').value,job:document.getElementById('sc_j').value,start:document.getElementById('sc_s').value,end:document.getElementById('sc_e').value,note:document.getElementById('sc_n').value});
-      document.getElementById('detail').hidden=true;(window.toast||alert)('Scheduled');try{loadCal()}catch(x){}}
-    catch(err){b.disabled=false;m.textContent='Not saved: '+(err?.message||err)}
-  });
-});
-})();
+// (Add-to-schedule button removed Dec 22: Armin schedules by voice or text.)
 // Day report: that day's job log for the site, opened only when tapped
 document.addEventListener('click',ev=>{
   const b=ev.target.closest?.('.dayrep');if(!b||typeof S==='undefined')return;
