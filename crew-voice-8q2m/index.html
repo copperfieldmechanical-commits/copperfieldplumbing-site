@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797909069";(function(){var B="1797909069";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797919583";(function(){var B="1797919583";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -387,6 +387,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
   (materials the business itself needs, not one job, e.g. "Copperfield material", "کاپرفیلد متریال", for the van or shop: use job "Copperfield")
   {"type":"matdel","job":"exact job name","row":row id number,"product":"its product as listed"}  (he says to remove or take off an item from a job's material list, or says it is not needed)
   {"type":"schedule","worker":"Sean|Pouyan|Ali|Armin","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM or empty","job":"exact job name","note":"short or empty"}  (a PLAN for today or a coming day: who should be at which job site and from what time, e.g. "Sean and Pouyan tomorrow 9:30 at Gainsborough" or Farsi like "fardaa saat 9:30 bachehaa boran ...", "اسکیجول", "برنامه فردا". Any day after today, or the words schedule/اسکیجول/برنامه, is ALWAYS a schedule, NEVER a shift. A schedule is open-ended: leave end EMPTY unless he says an end time himself; never assume 5 or 5:30. Between midnight and 5 AM, "tomorrow"/fardaa/فردا means the coming workday = TODAY's date (he has not slept yet). One action per person; several plans for one person on one day are fine (one action each). For a schedule never talk about pay, wages, rates, hours or money in reply. Shifts are only hours already worked, today or before)
+  {"type":"mynote","text":"one short private reminder in English"}  (Only Armin. Use when he says the note or reminder is for himself, for him only, or a personal to-do of his like call someone, go somewhere, pick something up. One action per reminder. Only he sees these, never the crew)
   {"type":"todo","job":"exact job name","items":[{"text":"one short task or point in English, e.g. Install shower valve in unit 2, or Kitchen drain is done","photo":number of the attached photo that shows it, or 0}]}  (Armin explaining a job: what must be done, what is done or not done, often with photos, frames from a video, or voice only. Split it into short separate items, one per task, and give each the photo that shows it. Use this, not "note", when he gives instructions or to-dos for a job. Only Armin)
   {"type":"note","job":"exact job name","note":"short note in English","said":"his words","photos":[numbers of the attached photos to save with this note, 1-based; only the ones that show what he talked about; [] if none]}
 - He speaks Farsi a lot, often through iPhone dictation, so job names, streets and English words come out in Persian script or misspelled. Match them to the closest job or address by sound, e.g. لنزدان/لنزداون = 710 Lansdowne, برادویو/برادوی = 898 Broadview, گینزبرو = 149 Gainsborough, لادر/لاودر = 477 Lauder, کینگستون = CFB Kingston, بنف = 134 Banff, ایتون = 114 Eaton, برچوود = 1613 Birchwood, ونرایت = 33 Wainwright, گرندویو = 79 Grandview. Names: آرمین/من = Armin (he is Armin, so "I/me/من" = Armin), علی = Ali, سین/شان = Sean, پویان = Pouyan. Persian digits (۰-۹) and words like "نه تا پنج" = 9 to 5; work hours are daytime, so "۵" as an end time means 17:00. "پکس" = PEX, "میکی موس" = Mickey Mouse clamp, "باندل/بسته" = bundle.
@@ -397,6 +398,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 function describe(a){
   const jobShort=x=>String(x||'').replace(/,? (Toronto|Markham|Richmond Hill|Mississauga|Kingston|North York),? ON.*$/,'').replace(/ Avenue/,' Ave');
   if(a.type==='shift')return {title:a.worker+' · hours',line:`${fmtDate(a.date)} · ${h12(a.start)}–${h12(a.end)}`,sub:jobShort(a.address)};
+  if(a.type==='mynote')return {title:'My note (only you see it)',line:'☐ '+String(a.text||''),sub:''};
   if(a.type==='todo'){const p=[...new Set((a.items||[]).map(x=>+x.photo).filter(n=>n>=1&&n<=imgs.length))].map(n=>imgs[n-1]);return {title:'Job notes · '+a.job,line:(a.items||[]).map(x=>'☐ '+x.text).join('  '),sub:p.length?p.length+' photo(s) will be saved with the notes':'',p}}
   if(a.type==='schedule')return {title:'Schedule · '+a.worker,line:fmtDate(a.date)+' · start '+h12(a.start)+(a.end?' – until '+h12(a.end):''),sub:a.job+(a.note?' · '+a.note:'')};
   if(a.type==='matdel')return {title:'Remove material · '+a.job,line:a.product||('row '+a.row),sub:''};
@@ -421,6 +423,7 @@ function check(a,all){
     if(S.shifts.some(s=>s.worker===a.worker&&s.date===fmtDate(a.date)))w.push('WARN:This person already has a shift on this day. Make sure it is not a double entry.');
   }
   if(a.type==='schedule'){if(window.CF?.role!=='owner')return 'Only Armin can make the schedule.';if(!/^\d{4}-\d\d-\d\d$/.test(a.date||'')||!/^\d\d?:\d\d$/.test(a.start||''))return 'Date or start time is missing.';if(a.end&&!/^\d\d?:\d\d$/.test(a.end))a.end='';}
+  if(a.type==='mynote'){if(window.CF?.role!=='owner')return 'Only Armin can add his own notes.';if(!String(a.text||'').trim())return 'The note is empty.';return ''}
   if(a.type==='todo'){if(window.CF?.role!=='owner')return 'Only Armin can add job notes.';if(!Array.isArray(a.items)||!a.items.length)return 'No notes found.';}
   if(a.type==='material'&&!(+a.row>0)){const k=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const d=S.mats.find(m=>m.job===a.job&&k(m.prod)&&k(m.prod)===k(a.product)&&k(m.size)===k(a.size));if(d)a.row=d.row}
   if((a.type==='matdel'||(a.type==='material'&&+a.row>0))&&window.CF?.role!=='owner')return 'Only Armin can change or remove items on the list.';
@@ -802,6 +805,9 @@ async function confirmPlan(){
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!M${r}:Q${r}`,values:[[serial(a.date),null,frac(a.start),frac(a.end),a.address]]});
         await mcp.callTool(GS,'update_values',{spreadsheetId:TS,range:`${a.worker}!W${r}`,values:[['Added from Copperfield Office app: '+plan.text.slice(0,200)]]});
         done.push(a.worker+' '+fmtDate(a.date));UN.push({t:'sh',w:a.worker,d:a.date});
+      }else if(a.type==='mynote'){
+        await window.CF.api('append',{id:'BJM',range:"'Armin Notes'!A1",values:[[todayISO(),String(a.text).trim().slice(0,500),'','']]});
+        done.push('note for you: '+String(a.text).trim().slice(0,60));try{window.CF_mynotes&&CF_mynotes()}catch(e){}
       }else if(a.type==='todo'){
         const its=[];for(const x of a.items){let pid='';const n=+x.photo;if(n>=1&&n<=imgs.length){try{pid=await putFile(todayISO()+' job note '+Date.now()+'.jpg',imgs[n-1],'image/jpeg')}catch(e){}}its.push({text:String(x.text||''),photo:pid})}
         await window.CF.api('todoAdd',{job:a.job,items:its});UN.push({t:'td',d:todayISO(),j:a.job,x:its.map(z=>z.text.trim().slice(0,500))});
@@ -1313,6 +1319,41 @@ b.addEventListener('click',()=>{const old=document.getElementById('picmenu');if(
   m.querySelector('#pm_g').onclick=()=>{m.remove();g.click()};
   m.querySelector('#pm_c').onclick=()=>{m.remove();window.CF_BUSY_UNTIL=Date.now()+15*60e3;c.click()};});
 c.addEventListener('change',()=>{const f=[...c.files];c.value='';if(!f.length)return;try{const dt=new DataTransfer();f.forEach(x=>dt.items.add(x));g.files=dt.files;g.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){alert('Could not use the photo: '+(e.message||e))}});
+})();
+</script>
+<script>// My notes: Armin's private reminders on Home. Stored in Drive (BJM 'Armin Notes'). Owner only: the server returns nothing from this tab to crew.
+(function(){
+const $t=id=>document.getElementById(id);
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rows=[],busy=false;
+function ensureBox(){
+  if($t('mnbox'))return true;const jb=$t('jnbox');if(!jb)return false;
+  jb.insertAdjacentHTML('beforebegin','<div id="mnbox" style="display:none"><h2>My notes <span class="small">only you see these</span></h2><div class="list" id="mnotes"></div></div>');return true;
+}
+function draw(){
+  if(!ensureBox())return;const box=$t('mnbox'),list=$t('mnotes');
+  const open=rows.filter(r=>!r.status);
+  box.style.display=open.length?'':'none';
+  list.innerHTML='<div class="it">'+open.map(r=>'<label class="m" dir="auto" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="mnchk" data-row="'+r.row+'" style="width:20px;height:20px;flex:none;margin-top:2px"><span style="flex:1">'+E(r.text)+'</span><button type="button" class="mndel ghost" data-row="'+r.row+'" style="min-height:28px;padding:0 8px" aria-label="Remove">✕</button></label>').join('')+'</div>';
+}
+window.CF_mynotes=async function(){
+  if(!window.CF||!CF.api||!CF.role){setTimeout(window.CF_mynotes,1500);return}
+  if(CF.role!=='owner'||busy)return;busy=true;
+  try{const r=await CF.api('get',{id:'BJM',range:"'Armin Notes'!A2:D500"});const v=Array.isArray(r)?r:(r&&r.values)||[];
+    rows=v.map((x,i)=>({row:i+2,text:x[1]||'',status:x[2]||''})).filter(x=>x.text);draw()}
+  catch(e){}finally{busy=false}
+};
+async function setStatus(row,st){
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Toronto'});
+  await CF.api('update',{id:'BJM',range:"'Armin Notes'!C"+row+":D"+row,values:[[st,today]]});
+  rows=rows.map(r=>r.row===+row?Object.assign({},r,{status:st}):r);draw();
+}
+document.addEventListener('change',async e=>{const c=e.target.closest&&e.target.closest('.mnchk');if(!c)return;c.disabled=true;
+  try{await setStatus(c.dataset.row,'Done')}catch(err){c.checked=false;c.disabled=false;alert('Not saved: '+(err&&err.message||err))}});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.mndel');if(!b)return;e.preventDefault();
+  if(!confirm('Remove this note?'))return;b.disabled=true;
+  try{await setStatus(b.dataset.row,'Removed')}catch(err){b.disabled=false;alert('Not saved: '+(err&&err.message||err))}});
+window.CF_mynotes();
 })();
 </script>
 </body>
