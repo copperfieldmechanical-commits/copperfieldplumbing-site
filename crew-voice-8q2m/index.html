@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797905807";(function(){var B="1797905807";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797905842";(function(){var B="1797905842";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -174,7 +174,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div class="btns" id="media">
 <button type="button" class="pri lb big" id="voicebtn">🎙 Voice</button><input type="file" id="voicein" accept="audio/*" capture hidden>
 <button type="button" class="pri lb big" id="camBtn">🎥 Video</button><input type="file" id="videoin" accept="video/*" capture="environment" hidden>
-<label class="pri lb big" for="pics">📷 Photo</label><input type="file" id="pics" accept="image/*,video/*" multiple hidden>
+<button type="button" class="pri lb big" id="picbtn">📷 Photo</button><input type="file" id="pics" accept="image/*,video/*" multiple hidden><input type="file" id="picscam" accept="image/*" capture="environment" hidden>
 </div>
 <div id="thumbs"></div>
 <div class="out" id="out"></div>
@@ -1320,6 +1320,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}}
   catch(x){if(!(x&&x.name==='AbortError'))alert('PDF not made: '+(x&&x.message||x))}
   finally{b.disabled=false;b.textContent=t}},true);
+})();
+</script>
+<script>// Photo button: pick from the gallery, or open the camera for a photo only.
+(function(){
+const b=document.getElementById('picbtn'),g=document.getElementById('pics'),c=document.getElementById('picscam');if(!b||!g||!c)return;
+b.addEventListener('click',()=>{const old=document.getElementById('picmenu');if(old){old.remove();return}
+  const m=document.createElement('div');m.id='picmenu';m.className='btns';m.style.cssText='margin-top:8px';
+  m.innerHTML='<button type="button" class="pri" id="pm_g" style="flex:1">🖼 From gallery</button><button type="button" class="pri" id="pm_c" style="flex:1">📷 Camera</button>';
+  b.closest('.btns')?b.closest('.btns').insertAdjacentElement('afterend',m):b.insertAdjacentElement('afterend',m);
+  m.querySelector('#pm_g').onclick=()=>{m.remove();g.click()};
+  m.querySelector('#pm_c').onclick=()=>{m.remove();window.CF_BUSY_UNTIL=Date.now()+15*60e3;c.click()};});
+c.addEventListener('change',()=>{const f=[...c.files];c.value='';if(!f.length)return;try{const dt=new DataTransfer();f.forEach(x=>dt.items.add(x));g.files=dt.files;g.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){alert('Could not use the photo: '+(e.message||e))}});
 })();
 </script>
 </body>
