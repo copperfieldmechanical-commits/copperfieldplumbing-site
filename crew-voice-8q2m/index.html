@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797887765";(function(){var B="1797887765";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797904369";(function(){var B="1797904369";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -342,7 +342,7 @@ function render(){
   $('shifts').innerHTML=sh.map(shiftLine).join('');
   // materials
   const byJob={};S.mats.forEach(m=>(byJob[m.job]=byJob[m.job]||[]).push(m));
-  $('matlist').innerHTML=Object.entries(byJob).map(([j,ms])=>'<details open><summary><bdi>'+esc(j)+'</bdi> <span class="small n">('+ms.length+')</span></summary>'+ms.map(matItem).join('')+'</details>').join('')||'<p class="small">No materials yet.</p>';
+  $('matlist').innerHTML=Object.entries(byJob).map(([j,ms])=>'<details open><summary><bdi>'+esc(j)+'</bdi> <span class="small n">('+ms.length+')</span></summary><div class="btns"><button type="button" class="matpdf" data-j="'+esc(j)+'">📄 Share PDF</button></div>'+ms.map(matItem).join('')+'</details>').join('')||'<p class="small">No materials yet.</p>';
   // money
   const mo=t.slice(0,7),yr=t.slice(0,4),agg={};
   S.tx.forEach(x=>{const k=x.month;if(!/^\d{4}-\d\d$/.test(k))return;const g=agg[k]=agg[k]||{inc:0,cost:0};if(/^income$/i.test(x.type))g.inc+=money(x.in);if(/^cost$/i.test(x.type))g.cost+=money(x.out);if(/^refund$/i.test(x.type))g.cost-=money(x.in)});
@@ -1278,6 +1278,32 @@ const lab=()=>{const h=document.getElementById('home');if(!h)return setTimeout(l
   d.innerHTML='<summary>App version '+E(window.CF_BUILD||'?')+' · last send log</summary><pre id="cfdbg" style="white-space:pre-wrap;font-size:11px"></pre>';h.appendChild(d);
   d.addEventListener('toggle',()=>{let a=[];try{a=JSON.parse(localStorage.getItem('cf_dbg')||'[]')}catch(e){}document.getElementById('cfdbg').textContent=a.join('\n')||'(empty)'})};
 lab();
+})();
+</script>
+<script>// Materials: each job's list can be shared as a PDF (small Copperfield logo + tagline in the top corner).
+(function(){
+const lib=()=>window.jspdf?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=r;s.onerror=()=>j(new Error('PDF tool did not load'));document.head.appendChild(s)});
+const img=u=>fetch(u).then(r=>r.blob()).then(b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)}));
+const ascii=s=>/^[\x20-\x7E]*$/.test(String(s||''));
+async function make(job){
+  await lib();const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'mm',format:'letter'});
+  try{d.addImage(await img('/copperfield-logo-small.png'),'PNG',12,8,28,21)}catch(e){}
+  const all=(window.S&&S.mats||[]).filter(m=>m.job===job),open=all.filter(m=>!/^yes/i.test(m.bought)),ms=open.length?open:all;
+  let y=40;d.setFont('helvetica','bold');d.setFontSize(15);d.text('Material list',12,y);y+=7;
+  d.setFont('helvetica','normal');d.setFontSize(11);d.text(ascii(job)?job:'Job',12,y);d.text(new Date().toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}),204,y,{align:'right'});y+=8;
+  const col=[12,22,138,172];d.setFont('helvetica','bold');d.setFontSize(10);['#','Product','Size','Qty'].forEach((h,i)=>d.text(h,col[i],y));y+=2;d.line(12,y,204,y);y+=6;d.setFont('helvetica','normal');
+  ms.forEach((m,i)=>{const name=ascii(m.prod)&&m.prod?m.prod:(ascii(m.said)&&m.said?m.said:'(see note)');const lines=d.splitTextToSize(name,112);
+    if(y+lines.length*5>265){d.addPage();y=20}
+    d.text(String(i+1),col[0],y);d.text(lines,col[1],y);d.text(ascii(m.size)?String(m.size):'',col[2],y);d.text(ascii(m.qty)?String(m.qty):'',col[3],y);y+=lines.length*5+3});
+  return {blob:d.output('blob'),name:'Material list - '+String(job).replace(/[^\w .-]+/g,'')+'.pdf'};
+}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.matpdf');if(!b)return;e.preventDefault();e.stopPropagation();
+  const t=b.textContent;b.disabled=true;b.textContent='Making PDF…';
+  try{const {blob,name}=await make(b.dataset.j);const f=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}}
+  catch(x){if(!(x&&x.name==='AbortError'))alert('PDF not made: '+(x&&x.message||x))}
+  finally{b.disabled=false;b.textContent=t}},true);
 })();
 </script>
 </body>
