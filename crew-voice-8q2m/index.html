@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797904839";(function(){var B="1797904839";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1797904968";(function(){var B="1797904968";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1304,10 +1304,12 @@ async function make(job){
   const all=(window.S&&S.mats||[]).filter(m=>m.job===job),open=all.filter(m=>!/^yes/i.test(m.bought)),ms=open.length?open:all;
   let y=40;d.setFont('helvetica','bold');d.setFontSize(15);d.text('Material list',12,y);y+=7;
   d.setFont('helvetica','normal');d.setFontSize(11);d.text(ascii(job)?job:'Job',12,y);d.text(new Date().toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'}),204,y,{align:'right'});y+=8;
-  const col=[12,22,138,172];d.setFont('helvetica','bold');d.setFontSize(10);['#','Product','Size','Qty'].forEach((h,i)=>d.text(h,col[i],y));y+=2;d.line(12,y,204,y);y+=6;d.setFont('helvetica','normal');
-  ms.forEach((m,i)=>{const name=ascii(m.prod)&&m.prod?m.prod:(ascii(m.said)&&m.said?m.said:'(see note)');const lines=d.splitTextToSize(name,112);
-    if(y+lines.length*5>265){d.addPage();y=20}
-    d.text(String(i+1),col[0],y);d.text(lines,col[1],y);d.text(ascii(m.size)?String(m.size):'',col[2],y);d.text(ascii(m.qty)?String(m.qty):'',col[3],y);y+=lines.length*5+3});
+  const col=[12,22,138,172];d.setFont('helvetica','bold');d.setFontSize(10);['#','Product','Size','Qty'].forEach((h,i)=>d.text(h,col[i],y));y+=2;d.line(12,y,204,y);y+=4.6;d.setFont('helvetica','normal');
+  d.setFontSize(9.5);
+  ms.forEach((m,i)=>{const name=ascii(m.prod)&&m.prod?m.prod:(ascii(m.said)&&m.said?m.said:'(see note)');const lines=d.splitTextToSize(name,112),h=lines.length*4+2.6;
+    if(y+h>268){d.addPage();y=20}
+    if(i%2){d.setFillColor(243,243,243);d.rect(12,y-3.6,192,h,'F')}
+    d.text(String(i+1),col[0]+1,y);d.text(lines,col[1],y);d.text(ascii(m.size)?String(m.size):'',col[2],y);d.text(ascii(m.qty)?String(m.qty):'',col[3],y);y+=h});
   return {blob:d.output('blob'),name:'Material list - '+String(job).replace(/[^\w .-]+/g,'')+'.pdf'};
 }
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.matpdf');if(!b)return;e.preventDefault();e.stopPropagation();
