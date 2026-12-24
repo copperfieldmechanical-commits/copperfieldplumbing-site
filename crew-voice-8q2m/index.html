@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798081050";(function(){var B="1798081050";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798081445";(function(){var B="1798081445";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1155,13 +1155,10 @@ document.addEventListener('click',async ev=>{
   const k=siteKey(b.dataset.a),job=b.dataset.j?S.jobs.find(j=>j.job===b.dataset.j):S.jobs.find(j=>siteKey(j.addr||j.job)===k||siteKey(j.job)===k);
   const name=job?job.job:(b.dataset.j||b.dataset.a),logs=S.log.map((l,i)=>({l,i:S.log.filter(x=>x.job===l.job).indexOf(l)})).filter(x=>x.l.job===name).sort((a,c)=>String(c.l.date).localeCompare(String(a.l.date)));
   const mats=S.mats.filter(m=>m.job===name);
-  openD('Job report · '+name,'<p class="small"><bdi>'+e(job?job.addr:'')+'</bdi>'+(job&&job.status?' · '+e(job.status):'')+'</p><p id="jrsum" class="rep" dir="auto">'+(logs.length?'Writing a short summary…':'No job log for this site yet.')+'</p>'
-    +(logs.length?'<h3>Job log ('+logs.length+')</h3><div class="list">'+logs.map(x=>'<div class="it"><div class="t n">'+e(x.l.date)+'</div><div dir="auto">'+e(x.l.note)+'</div>'+(x.l.ids.length?'<div class="btns"><button class="play" data-j="'+e(name)+'" data-i="'+x.i+'">▶ Photos ('+x.l.ids.length+')</button></div>':'')+'</div>').join('')+'</div>':'')
+  try{const kk=siteKey(job?(job.addr||job.job):name);window.CF_JD={job:name,sh:(S.shifts||[]).filter(x=>siteKey(x.addr)===kk)}}catch(x){}
+  openD('Job report · '+name,'<p class="small"><bdi>'+e(job?job.addr:'')+'</bdi>'+(job&&job.status?' · '+e(job.status):'')+'</p><div id="fulljl"></div>'
     +(mats.length?'<h3>Materials ('+mats.length+')</h3><div class="list">'+mats.map(m=>'<div class="it"><div class="t">'+e(m.prod||m.said)+'</div><div class="m">'+e([m.size,m.qty,m.bought==='No'?'not bought':m.bought].filter(Boolean).join(' · '))+'</div></div>').join('')+'</div>':''));
-  if(!logs.length)return;
-  try{const r=await CF.api('ai',{prompt:'Write a short plain English summary (3 to 5 sentences) of this plumbing job site for the crew: what has been done so far, where it stands now, and what is left or the open issues. Use only these job log notes, newest first. No money.\n\n'+logs.slice(0,40).map(x=>x.l.date+': '+x.l.note).join('\n')});
-    const el=document.getElementById('jrsum');if(el)el.textContent=r.text||'';}
-  catch(err){const el=document.getElementById('jrsum');if(el)el.textContent='Summary not available right now.'}
+  if(window.CF_fullLog)window.CF_fullLog(name);
 });
 </script>
 <script>// Job notes on Home: Armin's to-dos per job (from photo/video/voice). Everyone reads; only Armin ticks Done or removes.
@@ -1445,10 +1442,11 @@ function drawH(){const el=$i('fulljl');if(!el||!H)return;
     +(d.photos.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+d.photos.map(p=>'<a href="https://drive.google.com/file/d/'+E(p.id)+'/view" target="_blank" rel="noopener">'+(p.t?'<img src="'+p.t+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px">':'<span style="display:inline-block;width:64px;height:64px;line-height:64px;text-align:center;border-radius:8px;background:rgba(127,127,127,.15)">📷</span>')+'</a>').join('')+'</div>':'')+'</div>').join(''):'<p class="small">Nothing logged yet.</p>';
   if(H.folder&&!who)h+='<p class="small"><a href="'+E(H.folder)+'" target="_blank" rel="noopener">All photos of this job in Drive</a></p>';
   el.innerHTML=h}
+window.CF_fullLog=async function(job){const el=$i('fulljl');if(!el)return;el.innerHTML='<p class="small">Loading the full job log…</p>';who='';
+  try{H=await CF.api('jobHistory',{job});drawH();const s=$i('shortjl');if(s)s.style.display='none'}catch(err){el.innerHTML='<p class="small">Could not load: '+E(err&&err.message||err)+'</p>'}};
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('.fulljl');
-  if(b){const el=$i('fulljl');if(!el)return;b.disabled=true;el.innerHTML='<p class="small">Loading the full job log…</p>';who='';
-    try{H=await CF.api('jobHistory',{job:b.dataset.job});drawH();const s=$i('shortjl');if(s)s.style.display='none'}catch(err){el.innerHTML='<p class="small">Could not load: '+E(err&&err.message||err)+'</p>'}b.disabled=false;return}
+  if(b){b.disabled=true;await window.CF_fullLog(b.dataset.job);b.disabled=false;return}
   const p=e.target.closest&&e.target.closest('.fjp');if(p){who=p.dataset.p==='All'?'':p.dataset.p;drawH();return}
   const a=e.target.closest&&e.target.closest('.fjaib');if(a&&H){a.disabled=true;a.textContent='Thinking…';
     const sh=!who?[]:((window.CF_JD&&CF_JD.job===H.job&&CF_JD.sh)||[]).filter(x=>x.worker===who).map(x=>({date:x.date,hours:x.hours}));
