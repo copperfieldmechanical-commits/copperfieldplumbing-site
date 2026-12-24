@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798081593";(function(){var B="1798081593";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798083776";(function(){var B="1798083776";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -790,7 +790,7 @@ function renderCal(){
   const evs=CAL.filter(e=>dayOfEv(e)===calSel);
   $('cdaytitle').textContent=(calSel===t?'Today · ':'')+f(calSel,{weekday:'long',month:'long',day:'numeric'});
   $('cday').innerHTML=evs.map(evCard).join('')||'<p class="small">Nothing booked.</p>';
-  const te=CAL.filter(e=>dayOfEv(e)===t);$('todaycal').style.display=te.length?'block':'none';$('todayev').innerHTML=te.map(evCard).join('');
+  const te=CAL.filter(e=>dayOfEv(e)===t&&!(e.end&&e.end.dateTime&&new Date(e.end.dateTime)<new Date()));$('todaycal').style.display=te.length?'block':'none';$('todayev').innerHTML=te.map(evCard).join('');
 }
 function evDetail(e){
   const who=(e.attendees||[]).filter(a=>!a.self).map(a=>a.displayName||a.email).join(', ');
