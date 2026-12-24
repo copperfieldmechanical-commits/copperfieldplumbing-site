@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798079886";(function(){var B="1798079886";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798081050";(function(){var B="1798081050";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -1439,7 +1439,7 @@ function drawH(){const el=$i('fulljl');if(!el||!H)return;
   const people=[...new Set(H.days.flatMap(d=>d.items.map(x=>x.who)).filter(Boolean))];
   const owner=window.CF&&CF.role==='owner';
   let h='<h3>Full job log</h3>'+(people.length?'<div class="small" style="margin:4px 0">People on this job:</div><div class="btns" style="flex-wrap:wrap">'+['All'].concat(people).map(p=>'<button type="button" class="fjp'+((p==='All'&&!who)||p===who?' pri':'')+'" data-p="'+E(p)+'" style="flex:none;min-height:32px;padding:0 10px">'+E(p)+'</button>').join('')+'</div>':'');
-  if(who&&owner)h+='<div class="it" id="fjai"><div class="btns"><button type="button" class="fjaib" style="flex:none">✨ AI summary of '+E(who)+'\'s work here</button></div></div>';
+  if(!who||owner||who===(window.CF&&CF.name))h+='<div class="it" id="fjai"><div class="btns"><button type="button" class="fjaib" style="flex:none">✨ AI summary of '+(who?E(who)+'\'s work here':'this job')+'</button></div></div>';
   const days=H.days.map(d=>({date:d.date,items:d.items.filter(x=>!who||x.who===who),photos:who?[]:d.photos})).filter(d=>d.items.length||d.photos.length);
   h+=days.length?days.map(d=>'<div class="it"><div class="t n">'+E(d.date)+'</div>'+d.items.map(x=>'<details style="margin:6px 0"><summary dir="auto"><b>'+E(x.who||'Note')+'</b>: '+E(x.text)+'</summary><div class="small" dir="auto" style="margin:4px 0 0 12px">'+(x.said?'<div>Said: '+E(x.said)+'</div>':'')+(x.issues?'<div>Issues: '+E(x.issues)+'</div>':'')+(x.next?'<div>Next: '+E(x.next)+'</div>':'')+(!x.said&&!x.issues&&!x.next?'<div>Nothing more was said.</div>':'')+'</div></details>').join('')
     +(d.photos.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+d.photos.map(p=>'<a href="https://drive.google.com/file/d/'+E(p.id)+'/view" target="_blank" rel="noopener">'+(p.t?'<img src="'+p.t+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px">':'<span style="display:inline-block;width:64px;height:64px;line-height:64px;text-align:center;border-radius:8px;background:rgba(127,127,127,.15)">📷</span>')+'</a>').join('')+'</div>':'')+'</div>').join(''):'<p class="small">Nothing logged yet.</p>';
@@ -1450,10 +1450,10 @@ document.addEventListener('click',async e=>{
   if(b){const el=$i('fulljl');if(!el)return;b.disabled=true;el.innerHTML='<p class="small">Loading the full job log…</p>';who='';
     try{H=await CF.api('jobHistory',{job:b.dataset.job});drawH();const s=$i('shortjl');if(s)s.style.display='none'}catch(err){el.innerHTML='<p class="small">Could not load: '+E(err&&err.message||err)+'</p>'}b.disabled=false;return}
   const p=e.target.closest&&e.target.closest('.fjp');if(p){who=p.dataset.p==='All'?'':p.dataset.p;drawH();return}
-  const a=e.target.closest&&e.target.closest('.fjaib');if(a&&H&&who){a.disabled=true;a.textContent='Thinking…';
-    const sh=((window.CF_JD&&CF_JD.job===H.job&&CF_JD.sh)||[]).filter(x=>x.worker===who).map(x=>({date:x.date,hours:x.hours}));
+  const a=e.target.closest&&e.target.closest('.fjaib');if(a&&H){a.disabled=true;a.textContent='Thinking…';
+    const sh=!who?[]:((window.CF_JD&&CF_JD.job===H.job&&CF_JD.sh)||[]).filter(x=>x.worker===who).map(x=>({date:x.date,hours:x.hours}));
     try{const r=await CF.api('personSummary',{job:H.job,who,shifts:sh});const box=$i('fjai');
-      if(box)box.innerHTML='<div class="t">AI summary · '+E(who)+'</div><ul class="small" dir="auto" style="margin:6px 0 6px 18px;padding:0">'+r.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ul><div class="small">Written by Google AI from '+r.entries+' log entries and the time sheet hours. Please check it.</div>'}
+      if(box)box.innerHTML='<div class="t">AI summary · '+E(who||'whole job')+'</div><ul class="small" dir="auto" style="margin:6px 0 6px 18px;padding:0">'+r.lines.map(l=>'<li>'+E(l)+'</li>').join('')+'</ul><div class="small">Written by Google AI from '+r.entries+' log entries'+(who?' and the time sheet hours':'')+'. Please check it.</div>'}
     catch(err){a.disabled=false;a.textContent='Try the AI summary again';const box=$i('fjai');if(box)box.insertAdjacentHTML('beforeend','<div class="small">Not done: '+E(err&&err.message||err)+'</div>')}}
 });
 })();
