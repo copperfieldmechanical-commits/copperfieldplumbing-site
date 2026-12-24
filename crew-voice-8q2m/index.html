@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1797919583";(function(){var B="1797919583";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798079272";(function(){var B="1798079272";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -36,6 +36,23 @@ async function api(op,args){
   throw last;
 }
 window.CF.api=api;
+// Outbox: a note is saved on the phone the moment it is tapped, then sent in the background; nothing is lost if the app closes.
+const OB='cf_outbox';
+const obGet=()=>{try{return JSON.parse(localStorage.getItem(OB)||'[]')}catch(e){return []}};
+const obSet=a=>{try{localStorage.setItem(OB,JSON.stringify(a))}catch(e){}};
+let obBusy=false;
+async function obFlush(){
+  if(obBusy||!CODE)return;obBusy=true;
+  try{for(;;){const x=obGet().find(y=>(y.tries||0)<8);if(!x)break;
+    try{await api(x.op,Object.assign({},x.args,{qid:x.id}));obSet(obGet().filter(y=>y.id!==x.id));try{window.CF_log&&CF_log('outbox sent '+x.op)}catch(e){}try{typeof load==='function'&&load(true)}catch(e){}}
+    catch(e){obSet(obGet().map(y=>y.id===x.id?Object.assign(y,{tries:(y.tries||0)+1,err:String(e&&e.message||e)}):y));break}
+    finally{window.CF_badge&&CF_badge()}}}
+  finally{obBusy=false;window.CF_badge&&CF_badge()}
+}
+window.CF.outbox={add(op,args){const a=obGet();a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),op,args,at:Date.now()});obSet(a);window.CF_badge&&CF_badge();obFlush()},count:()=>obGet().length,flush:obFlush};
+window.addEventListener('online',obFlush);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')obFlush()});
+setInterval(obFlush,60000);setTimeout(obFlush,2500);
 const wrap=x=>({payload:{content:x}});
 const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
 const tl=n=>n.map(x=>({name:x}));
@@ -582,14 +599,14 @@ const VDB={db:null,
 const vStamp=()=>new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(/[, :]+/g,'-');
 async function sendVoice(file,kind,raw){
   const out=$('out');out.style.display='block';
-  if(vRunning){out.innerHTML='<p class="rep">Still sending the last recording. Wait until it says Saved ✓.</p>';return}
   let blob=null,dur=0,ext='wav',type='audio/wav';
   out.textContent='Getting the sound from your recording…';window.CF_pendItem&&CF_pendItem(kind,'Sending… keep this screen open');try{const c=JSON.parse(localStorage.getItem('cf_rec')||'null');if(c){c.step='sending';localStorage.setItem('cf_rec',JSON.stringify(c))}}catch(e){}
   if(!raw)try{const w=await toWav(file);blob=w.blob;dur=w.dur}catch(e){blob=null}
   if(!blob){blob=file;type=file.type||'video/quicktime';ext=(String(file.name||'').split('.').pop()||'mov').toLowerCase()}
   if(blob.size>(kind==='video'?150e6:28e6)){out.innerHTML='<p class="rep err">Too long</p><p class="small">This recording is '+Math.round(blob.size/1e6)+' MB. Keep it under about '+(kind==='video'?'3 minutes':'1 minute')+'.</p>';return}
   const j={id:vStamp(),kind,at:new Date().toLocaleString('en-CA',{timeZone:tz,hour12:false}).replace(',',''),blob,ext,type,dur,video:kind==='video'&&!window.CF_SHOTS?file:null,shots:kind==='video'?(window.CF_SHOTS||null):null,parts:[],audioRef:'',rowAdded:false,created:Date.now()};
-  window.CF_SHOTS=null;window.CF_log&&CF_log('send '+kind+': '+Math.round(blob.size/1024)+' KB');j.kept=await VDB.put(j);window.CF_log&&CF_log('kept on phone: '+j.kept);
+  window.CF_SHOTS=null;window.CF_log&&CF_log('send '+kind+': '+Math.round(blob.size/1024)+' KB');j.kept=await VDB.put(j);window.CF_log&&CF_log('kept on phone: '+j.kept);window.CF_badge&&CF_badge();
+  if(vRunning){out.innerHTML='<p class="rep">Saved on your phone ✓</p><p class="small">It sends right after the one before it.</p>';return}
   return runJob(j);
 }
 async function runJob(j){
@@ -598,8 +615,17 @@ async function runJob(j){
   const say=t=>{window.CF_log&&CF_log(t);out.innerHTML='<p class="rep">'+esc(t)+'</p><p class="small">Keep this screen open until it says Saved ✓.</p>'};
   try{
     if(!mcp)throw {message:'Google Sheets/Drive are not connected yet. Tap Allow access first.'};
-    step='checking Drive';say('Checking Google Drive…');
-    await tryN(async()=>{const l=await mcp.listTools();fileArgsOK=!!l.fileArgs;await driveServer()},3);
+    if(!j.audioRef&&!j.video&&j.kind!=='video'&&j.blob.size<=6e6){step='sending';
+      const more=(await VDB.all()).filter(x=>x&&x.blob&&x.id!==j.id).length;
+      out.innerHTML='<p class="rep">'+(j.kind==='report'?'Note':'Voice')+' saved on your phone ✓</p><p class="small">Sending… You can close the app. If it has not gone yet, it goes the next time you open the app.'+(more?' ('+more+' more waiting)':'')+'</p>';
+      CF_log('voiceIn '+j.id+' '+Math.round(j.blob.size/1000)+'kB');
+      const r=await tryN(async()=>window.CF.api('voiceIn',{qid:j.id,id:j.id,kind:j.kind,ext:j.ext,mime:j.type,at:j.at,b64:await b64(j.blob)}),3);
+      CF_log('voiceIn done '+(r.busy?'busy':r.status||r.error||''));
+      if(r.busy&&!r.audioRef){await VDB.del(j.id);out.innerHTML='<p class="rep">Voice saved ✓</p><p class="small">It is being turned into text now.</p>';load(true);return}
+      j.audioRef=r.audioRef;j.rowAdded=true;window.CF_VI=r;
+    }
+    step='checking Drive';if(!j.audioRef){say('Checking Google Drive…');
+    await tryN(async()=>{const l=await mcp.listTools();fileArgsOK=!!l.fileArgs;await driveServer()},3);}
     if(false)throw {message:'This recording is too big for the phone to send. Keep it under about 1 minute.'};
     step='sending the recording';
     if(!j.audioRef){
@@ -634,16 +660,22 @@ async function runJob(j){
     await VDB.del(j.id);window.CF_pendDone&&CF_pendDone();window.CF_log&&CF_log('SAVED '+j.audioRef);
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
-    window.CF.api('transcribe',{audioRef:j.audioRef}).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Check the text above, then press Send.';rowOf().then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
+    (window.CF_VI&&window.CF_VI.audioRef===j.audioRef?Promise.resolve(window.CF_VI):window.CF.api('transcribe',{audioRef:j.audioRef})).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Check the text above, then press Send.';(r.row?Promise.resolve(r.row):rowOf()).then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
+    j.tries=(j.tries||0)+1;j.lastTry=Date.now();try{await VDB.put(j)}catch(x){}
     const kept=j.kept||memJobs[j.id];
     window.CF_log&&CF_log('FAILED at '+step+': '+(e?.message||e?.code||e));window.CF_pendItem&&CF_pendItem(j.kind,'Not sent yet (stopped at: '+step+'). '+(e?.message||e?.code||'')+' Tap Send now below.',1);try{localStorage.removeItem('cf_rec')}catch(x){}
     out.innerHTML='<p class="rep err">Not saved yet</p><p class="small">Step: '+esc(step)+'. '+esc(e?.message||e?.code||String(e))+(e?.code?' ('+esc(e.code)+')':'')+'</p><p class="small">'+(j.kept?'Your recording is kept on this phone.':'Keep the app open.')+'</p><div class="btns"><button class="pri retryv" data-id="'+esc(j.id)+'">Try again</button></div>';
-  }finally{vRunning=false;try{lock?.release?.()}catch(e){}}
+  }finally{vRunning=false;try{lock?.release?.()}catch(e){}window.CF_badge&&CF_badge();setTimeout(vNext,800)}
 }
 // on open: offer to finish recordings that did not get saved
+window.CF_VDB=VDB;
+// the next recording still on the phone goes by itself (after a failed try it waits a minute; after 6 tries only the button sends it)
+async function vNext(){if(vRunning||navigator.onLine===false)return;const a=(await VDB.all()).filter(x=>x&&x.blob&&(x.tries||0)<6&&Date.now()-(x.lastTry||0)>60000);if(a.length)runJob(a[0])}
+setInterval(vNext,60000);window.addEventListener('online',()=>setTimeout(vNext,1500));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(vNext,1500)});
 async function pendingRecs(){
   const a=(await VDB.all()).filter(x=>x&&x.blob);if(!a.length||vRunning)return;
+  if(a.some(x=>(x.tries||0)<6))return vNext();
   const out=$('out');out.style.display='block';
   out.innerHTML='<p class="rep">'+a.length+' recording'+(a.length>1?'s are':' is')+' not saved yet</p>'+a.map(x=>'<div class="it"><div class="t">'+esc(x.kind==='video'?'Video':'Voice')+' <span class="small n">'+esc(x.at)+'</span></div><div class="btns"><button class="pri retryv" data-id="'+esc(x.id)+'">Send now</button><button class="dropv" data-id="'+esc(x.id)+'">Delete</button></div></div>').join('');
 }
@@ -1057,9 +1089,8 @@ CF.who.then(me=>{
     d.querySelector('#tlater').onclick=()=>d.remove();
     d.querySelector('#ttext').onclick=()=>{const tb=d.querySelector('#tbody');tb.innerHTML='<textarea id="tnote" dir="auto" rows="4" style="width:100%;box-sizing:border-box" placeholder="What did you do today? Farsi or English"></textarea><div class="btns"><button class="pri" id="tsave" style="flex:1">Save note</button><button id="tlater2" style="flex:1">Later</button></div><p class="small" id="tmsg2"></p>';
       tb.querySelector('#tnote').focus();tb.querySelector('#tlater2').onclick=()=>d.remove();
-      tb.querySelector('#tsave').onclick=async()=>{const t=tb.querySelector('#tnote').value.trim(),m=tb.querySelector('#tmsg2'),b=tb.querySelector('#tsave');if(!t)return;b.disabled=true;m.textContent='Saving…';
-        try{const r=await CF.api('textReport',{text:t});m.textContent='✓ Saved'+(r&&r.job?' to the Job Log for '+r.job:'')+'.';setTimeout(()=>d.remove(),1800);try{load(true)}catch(x){}}
-        catch(err){b.disabled=false;m.textContent='Not saved: '+(err?.message||err)}}};}
+      tb.querySelector('#tsave').onclick=()=>{const t=tb.querySelector('#tnote').value.trim(),m=tb.querySelector('#tmsg2'),b=tb.querySelector('#tsave');if(!t)return;b.disabled=true;
+        CF.outbox.add('textReport',{text:t});m.textContent='✓ Saved. It goes to the Job Log in the background.';setTimeout(()=>d.remove(),1400)}};}
   function go(){
     const b=$c('clockbtn'),m=$c('clockmsg');
     b.disabled=true;m.dataset.keep='1';m.textContent='Checking where you are…';
@@ -1280,6 +1311,13 @@ const lab=()=>{const h=document.getElementById('home');if(!h)return setTimeout(l
   d.addEventListener('toggle',()=>{let a=[];try{a=JSON.parse(localStorage.getItem('cf_dbg')||'[]')}catch(e){}document.getElementById('cfdbg').textContent=a.join('\n')||'(empty)'})};
 lab();
 })();
+
+// small "waiting to send" line on Home: notes and recordings saved on the phone but not sent yet
+window.CF_badge=async function(){const h=document.getElementById('home');if(!h)return;
+  let n=0;try{n=(window.CF.outbox?CF.outbox.count():0)+((window.CF_VDB?await CF_VDB.all():[]).filter(x=>x&&x.blob).length)}catch(e){}
+  let b=document.getElementById('cfwait');if(!b){b=document.createElement('div');b.id='cfwait';b.className='small';b.style.cssText='margin:6px 0;color:var(--muted,#888)';h.prepend(b)}
+  b.textContent=n?'⏳ '+n+' waiting to send. It goes by itself when the phone is online.':'';b.style.display=n?'block':'none'};
+setTimeout(()=>window.CF_badge&&CF_badge(),3000);setInterval(()=>window.CF_badge&&CF_badge(),30000);
 </script>
 <script>// Materials: each job's list can be shared as a PDF (small Copperfield logo + tagline in the top corner).
 (function(){
