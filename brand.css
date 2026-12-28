@@ -120,14 +120,14 @@ main:has(> .page-crown) { position: relative; isolation: isolate; }
 }
 
 .site-header .brand { gap: 12px; }
-.site-header .brand-emblem { width: 88px; height: 76px; }
+.site-header .brand-emblem { width: 88px; height: 70px; }
 .site-header .brand-emblem img { width: 176px; height: 132px; left: -44px; top: -9px; }
 .site-header .brand-name { font-size: clamp(1.65rem, 3vw, 2.35rem); line-height: 1; }
 .site-header .brand-company { font-size: .87rem; }
 .site-header .brand-tagline { font-size: .92rem; }
 @media (max-width: 480px) {
   .site-header .brand { gap: 8px; }
-  .site-header .brand-emblem { width: 72px; height: 62px; }
+  .site-header .brand-emblem { width: 72px; height: 57px; }
   .site-header .brand-emblem img { width: 144px; height: 108px; left: -36px; top: -7px; }
   .site-header .brand-name { font-size: clamp(1.35rem, 6.5vw, 1.95rem); }
   .site-header .brand-tagline { font-size: .78rem; white-space: normal; }
