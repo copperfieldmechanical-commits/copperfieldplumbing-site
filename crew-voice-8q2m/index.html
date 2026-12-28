@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798431797";(function(){var B="1798431797";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798433745";(function(){var B="1798433745";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -487,7 +487,7 @@ async function ask(){
     const raw=String(r?.text||'');let res=null;
     try{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)res=JSON.parse(raw.slice(a,b+1))}catch(e){}
     if(!res)res={reply:raw||'(Claude sent an empty answer. Try again.)',actions:[]};
-    showPlan(res,text);if(window.CF_AUTO){if($('ok'))setTimeout(()=>{const o=$('ok');if(o)o.click()},50);else{const A=window.CF_AUTO;window.CF_AUTO=null;CF.api('update',{id:'BJM',range:'Voice Notes!B'+A.row,values:[['done: '+String(res.reply||'answered').slice(0,200)]]}).catch(()=>{})}}
+    showPlan(res,text);if(window.CF_AUTO){if($('ok')&&plan.acts.some(x=>x.c&&x.c.startsWith('WARN:')))$('ok').insertAdjacentHTML('beforebegin','<p class="small" style="flex-basis:100%;margin:0">Not saved yet. Read the warning, then tap Confirm or Cancel.</p>');else if($('ok'))setTimeout(()=>{const o=$('ok');if(o)o.click()},50);else{const A=window.CF_AUTO;window.CF_AUTO=null;CF.api('update',{id:'BJM',range:'Voice Notes!B'+A.row,values:[['done: '+String(res.reply||'answered').slice(0,200)]]}).catch(()=>{})}}
   }catch(e){
     const c=e?.code||'';
     const em=String(e?.message||e||'');out.innerHTML='<p class="rep err">'+(c==='timeout'?'No answer after 45 seconds. Press Send again.':/429|quota|exhausted/i.test(em)?'The assistant is busy right now. Try again in a minute.':c==='network'?'No connection. Try again.':c==='bad_code'?'This link is not valid. Open your personal link again.':'Could not get an answer. Try again.')+'</p>';
@@ -812,11 +812,11 @@ function shiftForm(){
 }
 $('addshift').addEventListener('click',()=>{if(window.CF?.role==='owner')shiftForm()});
 document.addEventListener('click',e=>{if(e.target.id!=='sf_ok')return;const a={type:'shift',worker:$('sf_w').value,date:$('sf_d').value,start:$('sf_s').value,end:$('sf_e').value,address:$('sf_a').value};
-  $('detail').hidden=true;showPlan({reply:'Check this shift, then tap Confirm.',actions:[a]},'Added from the Time sheet tab');scrollTo({top:0,behavior:'smooth'})});
+  $('detail').hidden=true;window.CF_AUTO=null;showPlan({reply:'Check this shift, then tap Confirm.',actions:[a]},'Added from the Time sheet tab');scrollTo({top:0,behavior:'smooth'})});
 document.addEventListener('click',async e=>{
   const b=e.target.closest?.('.delv,.delvyes,.delvno');if(!b)return;e.stopPropagation();
   const v=S.vn.find(x=>x.row===+b.dataset.r);if(!v)return;const box=b.parentElement;
-  if(b.classList.contains('delv')){box.dataset.old=box.innerHTML;box.innerHTML='<span class="small">Delete this '+(v.kind==='video'?'video job log':'voice note')+' from the app? The recording stays in Drive.</span> <button class="pri delvyes" data-r="'+v.row+'">Yes, delete</button><button class="delvno" data-r="'+v.row+'">No</button>';return}
+  if(b.classList.contains('delv')){box.dataset.old=box.innerHTML;box.innerHTML='<span class="small">Delete this '+(v.kind==='video'?'video job log':'voice note')+' from the app? The recording stays in Drive.'+(/^(done|used)/i.test(v.status)?' <b>What it already saved in your sheets also stays.</b>':'')+'</span> <button class="pri delvyes" data-r="'+v.row+'">Yes, delete</button><button class="delvno" data-r="'+v.row+'">No</button>';return}
   if(b.classList.contains('delvno')){box.innerHTML=box.dataset.old||'';return}
   b.disabled=true;b.textContent='Deleting…';
   try{const cur=(await get(BJM,'Voice Notes!A'+v.row+':E'+v.row,true))[0]||[];
@@ -839,7 +839,7 @@ async function confirmPlan(){
         done.push(a.worker+' '+fmtDate(a.date));UN.push({t:'sh',w:a.worker,d:a.date});
       }else if(a.type==='mynote'){
         await window.CF.api('append',{id:'BJM',range:"'Armin Notes'!A1",values:[[todayISO(),String(a.text).trim().slice(0,500),'','']]});
-        done.push('note for you: '+String(a.text).trim().slice(0,60));try{window.CF_mynotes&&CF_mynotes()}catch(e){}
+        done.push('note for you: '+String(a.text).trim().slice(0,60));UN.push({t:'x',h:'your private note: '+String(a.text).trim().slice(0,60)});try{window.CF_mynotes&&CF_mynotes()}catch(e){}
       }else if(a.type==='todo'){
         const its=[];for(const x of a.items){let pid='';const n=+x.photo;if(n>=1&&n<=imgs.length){try{pid=await putFile(todayISO()+' job note '+Date.now()+'.jpg',imgs[n-1],'image/jpeg')}catch(e){}}its.push({text:String(x.text||''),photo:pid})}
         await window.CF.api('todoAdd',{job:a.job,items:its});UN.push({t:'td',d:todayISO(),j:a.job,x:its.map(z=>z.text.trim().slice(0,500))});
@@ -848,11 +848,11 @@ async function confirmPlan(){
         await window.CF.api('schedAdd',{who:a.worker,date:a.date,job:a.job,start:String(a.start).padStart(5,'0'),end:a.end?String(a.end).padStart(5,'0'):'',note:a.note||''});UN.push({t:'s',p:a.worker,d:a.date,j:a.job,st:String(a.start).padStart(5,'0')});
         done.push(a.worker+' scheduled '+fmtDate(a.date));
       }else if(a.type==='matdel'){
-        DELS.push(a);done.push('removed '+(a.product||'item')+' from '+a.job);
+        DELS.push(a);
       }else if(a.type==='material'&&+a.row>0&&a._m){
         const m=a._m,cur=(await get(BJM,'Materials!A'+m.row+':H'+m.row,true))[0]||[];if((cur[0]||'')!==m.job||(cur[3]||'')!==(m.raw[3]||''))throw {message:'the list changed, refresh'};
         await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!D'+m.row+':F'+m.row,values:[[a.product||m.prod,a.size||m.size,a.qty||m.qty]]});
-        done.push('changed '+(a.product||m.prod)+' for '+a.job);
+        done.push('changed '+(a.product||m.prod)+' for '+a.job);UN.push({t:'x',h:'changed material '+(a.product||m.prod)+' for '+a.job+' (before: '+[m.prod||m.said,m.size,m.qty].filter(Boolean).join(', ')+')'});
       }else if(a.type==='material'){
         await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app'+TG]]});UN.push({t:'m',h:'Added from Copperfield Office app'+TG});
         done.push('material for '+a.job);
@@ -865,14 +865,14 @@ async function confirmPlan(){
     }catch(e){fail.push(describe(a).title+': '+(e?.code||e?.message||e))}
   }
   plan=null;
+  for(const a of DELS.sort((x,y)=>y.row-x.row)){try{await window.CF.api('deleteRow',{sheetId:2086516044,row:a._m.row,check:{col:1,value:a._m.job}});done.push('removed '+(a.product||'item')+' from '+a.job);UN.push({t:'x',h:'removed material '+[a._m.prod||a._m.said,a._m.size,a._m.qty].filter(Boolean).join(', ')+' from '+a.job})}catch(e){fail.push('Remove '+(a.product||'')+': '+(e?.message||e))}}
   $('out').innerHTML='<p class="rep">'+(done.length?'Added ✓':'')+'</p>'+(fail.length?'<p class="err">'+esc('Not saved: '+fail.join(' | '))+'</p>':'');
-  for(const a of DELS.sort((x,y)=>y.row-x.row)){try{await window.CF.api('deleteRow',{sheetId:2086516044,row:a._m.row,check:{col:1,value:a._m.job}})}catch(e){fail.push('Remove '+(a.product||'')+': '+(e?.message||e))}}
   if(AU){window.CF_AUTO=null;usingVoice=0;try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+AU.row,values:[['done: '+(done.join(', ')||'nothing saved')+(fail.length?' · not saved: '+fail.join('; '):'')]]});await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!H'+AU.row,values:[[JSON.stringify(UN)]]})}catch(e){}}
   if(done.length){if(usingVoice){try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+usingVoice,values:[['used']]})}catch(e){}usingVoice=0}$('ask').value='';imgs=[];showThumbs();load(true)}
 }
-$('out').addEventListener('click',e=>{if(e.target.id==='ok')confirmPlan();if(e.target.id==='no'){plan=null;$('out').style.display='none'}});
+$('out').addEventListener('click',e=>{if(e.target.id==='ok')confirmPlan();if(e.target.id==='no'){plan=null;window.CF_AUTO=null;$('out').style.display='none'}});
 $('go').addEventListener('click',ask);
-if($('clr'))$('clr').addEventListener('click',()=>{$('ask').value='';imgs=[];showThumbs();$('out').style.display='none';plan=null});
+if($('clr'))$('clr').addEventListener('click',()=>{$('ask').value='';imgs=[];showThumbs();$('out').style.display='none';plan=null;window.CF_AUTO=null});
 $('say').addEventListener('click',()=>{tts?.speak(lastReply).catch(()=>{})});
 
 let listening=false,base='';
@@ -1261,19 +1261,25 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#money'&&window.CF
 (function(){
 const g=async r=>{const x=await CF.api('get',{id:'BJM',range:r});return Array.isArray(x)?x:(x&&x.values)||[]};
 const setB=(row,v)=>CF.api('update',{id:'BJM',range:'Voice Notes!B'+row,values:[[v]]});
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// what Delete can not take back, told before he taps Yes
+function stays(v){let l=[];try{l=JSON.parse(v.undo||'[]')}catch(x){}if(!Array.isArray(l))l=[];
+  const a=l.filter(u=>u&&(u.t==='x'||u.t==='sh')).map(u=>u.t==='x'?u.h:u.w+' shift on '+u.d);
+  if(!l.some(u=>u&&u.t==='x')&&/note for you: |removed |changed /.test(v.status))a.push('private notes and material changes in: '+v.status.replace(/^done:\s*/i,''));
+  return a}
 async function undo(list){const left=[];
   for(const u of list){try{
     if(u.t==='m'){const v=await g('Materials!A1:H2000');for(let i=v.length-1;i>=1;i--)if(v[i][7]===u.h){await CF.api('deleteRow',{sheetId:2086516044,row:i+1,check:{col:8,value:u.h}});break}}
     else if(u.t==='l')await CF.api('del',{k:'log',d:u.d,j:u.j,n:u.n});
     else if(u.t==='td'){const v=await g("'Job Notes'!A2:C2000");for(let i=v.length-1;i>=0;i--)if(v[i][0]===u.d&&v[i][1]===u.j&&u.x.includes(v[i][2]))await CF.api('todoSet',{row:i+2,text:v[i][2],del:true})}
     else if(u.t==='s'){const v=await g('Schedule!A2:D2000');for(let i=v.length-1;i>=0;i--)if(v[i][0]===u.d&&v[i][1]===u.p&&v[i][2]===u.j&&v[i][3]===u.st){await CF.api('del',{k:'sched',row:i+2,at:v[i][0]});break}}
-    else left.push(u.w+' shift on '+u.d);
+    else left.push(u.t==='x'?u.h:u.w+' shift on '+u.d);
   }catch(e){left.push((u.j||u.h||u.t)+': '+(e&&e.message||e))}}
   return left}
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('.okv,.undov,.undoyes,.undono');if(!b||!(window.CF&&CF.role==='owner'))return;e.stopPropagation();
   const v=(window.S&&S.vn||[]).find(x=>x.row===+b.dataset.r);if(!v)return;const box=b.parentElement;
-  if(b.classList.contains('undov')){box.dataset.old=box.innerHTML;box.innerHTML='<span class="small">Delete this note and undo what it saved?</span> <button class="pri undoyes" data-r="'+v.row+'">Yes, delete</button><button class="undono" data-r="'+v.row+'">No</button>';return}
+  if(b.classList.contains('undov')){box.dataset.old=box.innerHTML;const st=stays(v);box.innerHTML='<span class="small">Delete this note and undo what it saved?</span>'+(st.length?'<div class="small err" dir="auto" style="flex-basis:100%">Delete can not undo these, they stay as they are:<br>• '+st.map(E).join('<br>• ')+'</div>':'')+' <button class="pri undoyes" data-r="'+v.row+'">Yes, delete</button><button class="undono" data-r="'+v.row+'">No</button>';return}
   if(b.classList.contains('undono')){box.innerHTML=box.dataset.old||'';return}
   b.disabled=true;b.textContent=b.classList.contains('okv')?'…':'Deleting…';
   try{
