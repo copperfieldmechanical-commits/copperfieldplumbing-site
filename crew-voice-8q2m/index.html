@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798433745";(function(){var B="1798433745";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798434017";(function(){var B="1798434017";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -107,7 +107,7 @@ if(CODE){
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#141618);--card:light-dark(#fff,#1e2124);--ink:light-dark(#17191b,#eef0f2);--mute:light-dark(#5d646b,#9aa3ab);--line:light-dark(#dfe3e6,#2c3135);--cu:#b5602c;--cu2:light-dark(#8a4318,#e08a55);--band:light-dark(#2a1609,#1a0f08);--ok:light-dark(#1f7a44,#5fcf8c);--warn:light-dark(#a33a12,#ff9a6b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:170px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
 .n,bdi{font-family:"Inter Tight",Vazirmatn,sans-serif;unicode-bidi:isolate}
 header{background:var(--band);color:#fff;padding:18px 16px 22px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
@@ -153,8 +153,9 @@ h2{font-size:22px;margin:18px 0 8px;line-height:1.2}
 .it .m{color:var(--mute);font-size:14px}
 .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:light-dark(#f6e6dc,#3a2416);color:var(--cu2)}
 .tag.open{background:light-dark(#fde3d9,#4a2214);color:var(--warn)}
-nav{position:fixed;left:0;right:0;bottom:0;padding:6px max(8px,calc((100% - 760px)/2)) var(--navlift,78px);transition:padding-bottom .2s ease;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));z-index:6;box-shadow:0 4px 18px #0003;overflow:hidden}
+nav{position:fixed;left:0;right:0;bottom:0;padding:6px max(8px,calc((100% - 760px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));z-index:6;box-shadow:0 4px 18px #0003;overflow:hidden}
 nav a{color:var(--mute);text-decoration:none;text-align:center;padding:9px 2px 7px;font-size:13px;font-weight:600;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}nav a i{font-style:normal;font-size:24px;line-height:1}
+@media(display-mode:standalone){nav{padding-bottom:max(26px,env(safe-area-inset-bottom))}}
 nav a.on{color:var(--cu2);font-weight:700;background:light-dark(#f6e6dc,#3a2416);border-radius:12px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .bar button.on{background:var(--cu);color:#fff;border-color:var(--cu)}
@@ -253,7 +254,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div class="list" id="months"></div>
 <h2>Latest money in and out</h2>
 <div class="list" id="tx"></div>
-<p class="small">From Copperfield | Finances 2026, Transactions tab. Income = rows marked Income. Costs = rows marked Cost, minus refunds (same as the sheet's Monthly summary). Moves between your own accounts, savings and other transfers are left out.</p>
+<p class="small">From Copperfield | Finances 2026, Transactions tab. Income = rows marked Income. Costs = rows marked Cost, minus refunds (same as the sheet's Monthly summary). These costs are company costs and your living costs together. Moves between your own accounts, savings and other transfers are left out.</p>
 <h2>This year</h2><div class="grid" id="moneyyr"></div>
 </section>
 <p class="small" id="fresh"></p>
@@ -351,7 +352,7 @@ function render(){
   $('joblist').innerHTML=js.map(j=>{const lg=S.log.filter(l=>l.job===j.job),ms=S.mats.filter(m=>m.job===j.job);return '<details><summary><bdi>'+esc(j.job)+'</bdi> <span class="tag">'+esc(j.status)+'</span></summary><div class="m small"><bdi>'+esc(j.addr)+'</bdi></div><div class="btns"><button class="jobrep" data-j="'+esc(j.job)+'">🏗 Job report</button></div><div class="small">Client: <bdi>'+esc(j.client)+'</bdi>'+(j.partner?' · Partner: <bdi>'+esc(j.partner)+'</bdi>':'')+(j.amount?' · Contract: <span class="n">$'+esc(Number(j.amount).toLocaleString('en-US'))+'</span>':'')+'</div><div class="small"><bdi>'+esc(j.notes)+'</bdi></div>'+(lg.length?'<p><b>Notes</b></p>'+lg.map((l,i)=>'<div class="small"><span class="n">'+esc(l.date)+'</span> · <bdi>'+esc(l.note)+'</bdi>'+(l.ids.length?' <button class="play" data-j="'+esc(j.job)+'" data-i="'+i+'">▶ Play ('+l.ids.length+')</button>':'')+(window.CF?.role==='owner'?' <button class="delx" data-k="log" data-j="'+esc(j.job)+'" data-d="'+esc(l.date)+'" data-n="'+esc(String(l.note).slice(0,120))+'" data-p="'+l.ids.length+'">Delete</button>':'')+'</div>').join(''):'')+(ms.length?'<p><b>Materials</b></p>'+ms.map(matItem).join(''):'')+'</details>'}).join('');
   // time
   {const ws=weekStart(todayISO()),[y,m,d]=ws.split('-').map(Number),t0=new Date(y,m-1,d).getTime();
-   const rows=(window.CF?.role&&CF.role!=='owner'?[CF.name]:WORKERS).map(w=>{const x=S.shifts.filter(s=>s.worker===w&&s.t>=t0);return [w,x.length,x.reduce((a,s)=>a+(+s.hours||0),0),x.reduce((a,s)=>a+money(s.amt),0)]});
+   const rows=(window.CF?.role&&CF.role!=='owner'?[CF.name]:WORKERS).map(w=>{const x=S.shifts.filter(s=>s.worker===w&&s.t>=t0);return [w,new Set(x.map(s=>s.date)).size,x.reduce((a,s)=>a+(+s.hours||0),0),x.reduce((a,s)=>a+money(s.amt),0)]});
    $('wkt').textContent='This week (from '+new Date(t0).toLocaleDateString('en-US',{month:'short',day:'numeric'})+')';
    $('wktable').innerHTML='<thead><tr><th>Who</th><th>Days</th><th>Hours</th><th>Earned</th></tr></thead><tbody>'+rows.map(r=>'<tr class="tapit" data-x="'+(REG.push(()=>workerDetail(S.emp.find(e=>e.name===r[0])||{name:r[0],rate:'',owed:'',status:''}))-1)+'"><td>'+esc(r[0])+'</td><td class="n">'+r[1]+'</td><td class="n">'+r[2].toFixed(2)+'</td><td class="n">'+cad(r[3])+'</td></tr>').join('')+'</tbody>';}
   $('wf').innerHTML=['all',...WORKERS].map(w=>'<button data-w="'+w+'" class="'+(w===wsel?'on':'')+'">'+(w==='all'?'All':w)+'</button>').join('');
@@ -367,8 +368,8 @@ function render(){
   const m=sum(k=>k===mo),y=sum(k=>k.startsWith(yr));
   const lastM=Object.keys(agg).sort().pop()||mo;
   const card=(l,v,sub)=>'<div class="card"><div class="lbl">'+l+'</div><div class="big n">'+cad(v)+'</div>'+(sub?'<div class="small">'+sub+'</div>':'')+'</div>';
-  $('moneytot').innerHTML=card('Income this month',m.inc,mo)+card('Costs this month',m.cost,mo)+(lastM!==mo?'<div class="card small">Last month with data in the sheet: <span class="n">'+esc(lastM)+'</span></div>':'');
-  $('moneyyr').innerHTML=card('Income '+yr,y.inc,'Jan to now')+card('Costs '+yr,y.cost,'Jan to now')+card('Net '+yr,y.inc-y.cost,'income minus costs');
+  $('moneytot').innerHTML=card('Income this month',m.inc,mo)+card('All costs this month',m.cost,'company costs + your living costs')+(lastM!==mo?'<div class="card small">Last month with data in the sheet: <span class="n">'+esc(lastM)+'</span></div>':'');
+  $('moneyyr').innerHTML=card('Income '+yr,y.inc,'Jan to now')+card('All costs '+yr,y.cost,'company + living, Jan to now')+card('Net '+yr,y.inc-y.cost,'income minus costs');
   const ks=Object.keys(agg).sort().reverse().slice(0,13),mx=Math.max(1,...ks.map(k=>Math.max(agg[k].inc,agg[k].cost)));
   $('months').innerHTML=ks.map(k=>{const g=agg[k];return '<div class="it"><div class="t n">'+esc(k)+' <span class="small">net '+cad(g.inc-g.cost)+'</span></div><div class="mb"><i style="width:'+(g.inc/mx*100).toFixed(1)+'%;background:var(--ok)"></i></div><div class="small n">In '+cad(g.inc)+'</div><div class="mb"><i style="width:'+(g.cost/mx*100).toFixed(1)+'%;background:var(--cu)"></i></div><div class="small n">Out '+cad(g.cost)+'</div></div>'}).join('');
   window.CF?.drawMoney&&setTimeout(CF.drawMoney,0);$('tx').innerHTML=S.tx.filter(x=>/^(income|cost)$/i.test(x.type)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25).map(x=>'<div class="it"><div class="t n">'+(x.in?'<span style="color:var(--ok)">+'+esc(x.in)+'</span>':'<span>−'+esc(x.out)+'</span>')+'</div><div class="m"><span class="n">'+esc(x.date)+'</span> · <bdi>'+esc(x.cat||x.desc)+'</bdi> · <bdi>'+esc(x.who)+'</bdi></div></div>').join('');
@@ -803,9 +804,6 @@ function evDetail(e){
 $('cweek').addEventListener('click',e=>{const b=e.target.closest('button');if(b){calSel=b.dataset.d;renderCal()}});
 $('cprev').addEventListener('click',()=>{calStart=isoAdd(calStart,-7);calSel='';loadCal()});
 $('cnext').addEventListener('click',()=>{calStart=isoAdd(calStart,7);calSel='';loadCal()});
-// keep the tab bar on the visible screen: the Claude app hides its own top bar when you scroll down
-{let last=scrollY;const set=v=>document.documentElement.style.setProperty('--navlift',v);
- addEventListener('scroll',()=>{const y=scrollY;if(y<40||y<last-6)set('78px');else if(y>last+6)set('8px');last=y},{passive:true});}
 function shiftForm(){
   const sites=[...new Set([...S.shifts.slice().sort((a,b)=>b.t-a.t).map(x=>x.addr),...S.jobs.filter(isActive).map(j=>j.addr)].filter(a=>a&&!/not confirmed|unassigned/i.test(a)))].slice(0,30);
   openD('Add shift','<label class="fl">Who<select id="sf_w">'+WORKERS.map(w=>'<option>'+w+'</option>').join('')+'</select></label><label class="fl">Date<input type="date" id="sf_d" value="'+todayISO()+'"></label><label class="fl">Start<input type="time" id="sf_s" value="09:00"></label><label class="fl">End<input type="time" id="sf_e" value="17:00"></label><label class="fl">Job site<select id="sf_a">'+sites.map(a=>'<option>'+esc(a)+'</option>').join('')+'</select></label><div class="btns"><button class="pri" id="sf_ok">Review</button></div><p class="small">Nothing is saved until you tap Confirm.</p>');
@@ -1028,7 +1026,7 @@ CF.who.then(m=>{
   // Money: company (BMO) and Armin (RBC) this month, and rows that need a look
   const money=$f('money');
   if(money){
-    money.querySelector('h2').insertAdjacentHTML('afterend','<div class="grid" id="msplit"></div><div id="mreview"></div>');
+    $f('mypaybox').insertAdjacentHTML('beforebegin','<h2>This month</h2><div class="grid" id="msplit"></div><div id="mreview"></div>');
     const num=s=>Number(String(s||'').replace(/[^0-9.-]/g,''))||0;
     const cad=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
     function draw(){
@@ -1377,7 +1375,7 @@ function draw(){
   if(!ensureBox())return;const box=$t('mnbox'),list=$t('mnotes');
   const open=rows.filter(r=>!r.status);
   box.style.display=open.length?'':'none';
-  list.innerHTML='<div class="it">'+open.map(r=>'<label class="m" dir="auto" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="mnchk" data-row="'+r.row+'" style="width:20px;height:20px;flex:none;margin-top:2px"><span style="flex:1">'+E(r.text)+'</span><button type="button" class="mndel ghost" data-row="'+r.row+'" style="min-height:28px;padding:0 8px" aria-label="Remove">✕</button></label>').join('')+'</div>';
+  list.innerHTML='<div class="it">'+open.map(r=>'<label class="m" dir="auto" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="mnchk" data-row="'+r.row+'" style="width:20px;height:20px;flex:none;margin-top:2px"><span style="flex:1">'+E(r.text)+'</span><button type="button" class="mndel" data-row="'+r.row+'" style="min-height:28px;padding:0 8px" aria-label="Remove">✕</button></label>').join('')+'</div>';
 }
 window.CF_mynotes=async function(){
   if(!window.CF||!CF.api||!CF.role){setTimeout(window.CF_mynotes,1500);return}
