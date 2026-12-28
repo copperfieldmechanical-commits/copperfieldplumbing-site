@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798438564";(function(){var B="1798438564";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||(window.CF_dirty&&CF_dirty())||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798438893";(function(){var B="1798438893";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||(window.CF_dirty&&CF_dirty())||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -110,7 +110,8 @@ const SAMPLE=async(input,opts)=>{
   opts=opts||{};
   const prompt=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
   const images=[];for(const b of (opts.images||[]))images.push(await toB64(b));
-  const r=await api('ai',{prompt,images,json:/Return ONLY JSON/.test(prompt)});
+  const go=()=>api('ai',{prompt,images,json:/Return ONLY JSON/.test(prompt)});
+  const r=await new Promise((ok,no)=>{let left=1,end=false;const on=p=>p.then(x=>{end=true;ok(x)},e=>{if(--left<=0){end=true;no(e)}});on(go());setTimeout(()=>{if(!end){left++;on(go())}},images.length?12000:6000)});
   return {text:r.text,truncated:false};
 };
 SAMPLE.limits=async()=>({images:true});
@@ -541,7 +542,7 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 - Questions about a job (what did we do, what is left, explain it): the reply may be up to 5 short sentences. Use the job's status, notes, time sheet, job log, job notes, coming schedule and materials not bought. Say what was done with dates, then what is left. If no next step is written anywhere, say plainly that nothing is planned in the app.
 - Photos attached: ALWAYS return one "note" action per job he talks about (this is the job log), and put every photo number in it. Write what he said and what the photos show. Add a "todo" too only when he also gives tasks.
 - Materials: any material or tool he says is needed, missing, finished, to buy or to bring is a "material" action, one per item, also when it is said in passing next to work done. Work done is a "note". One message can give both.
-- Product and size of a material: when what he asks for is clearly one of PRODUCTS THIS COMPANY BUYS REGULARLY, copy that product name exactly and write the size as it is written there. If he did not say the size, colour or type, leave size empty or write only the part he said, and never guess; the app shows him the usual sizes to tap, so do not ask in reply. If it is not clearly one of them, write its plain English name. qty: the number and the pack he said, e.g. 2 bags.
+- Product and size of a material: when what he asks for is clearly one of PRODUCTS THIS COMPANY BUYS REGULARLY, copy that product name exactly and write the size as it is written there. If he did not say the size, colour or type, leave size empty or write only the part he said, and never guess. A size said for one item belongs to that item only, not to the next one; the app shows him the usual sizes to tap, so do not ask in reply. If it is not clearly one of them, write its plain English name. qty: the number and the pack he said, e.g. 2 bags.
 - If a note or a material has no clear job, still return the action with "job":"" and do not ask: the app shows a list to pick from.
 - Never answer a question with something that is not in DATA. If it is not there, say it is not recorded in the app.`;
 
@@ -578,7 +579,7 @@ function check(a,all){
   if(a.type==='material'&&+a.row>0){const m=S.mats.find(x=>x.row===+a.row);if(m&&/^yes/i.test(m.bought))a.row=0} // bought before and needed again: a new line
   if(a.type==='material'&&!(+a.row>0)){const p=prodOf(a.product);if(p){a.product=p.n;a.size=fitSize(p,a.size)}const k=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const d=S.mats.find(m=>m.job===a.job&&notBought(m)&&k(m.prod)&&k(m.prod)===k(a.product)&&k(m.size)===k(a.size));if(d)a.row=d.row}
   if((a.type==='matdel'||(a.type==='material'&&+a.row>0))&&window.CF?.role!=='owner')return 'Only Armin can change or remove items on the list.';
-  if(a.type==='matdel'||(a.type==='material'&&+a.row>0)){const m=S.mats.find(x=>x.row===+a.row);if(!m||m.job!==a.job)return 'That item is not on this job list.';a._m=m}
+  if(a.type==='matdel'||(a.type==='material'&&+a.row>0)){const m=S.mats.find(x=>x.row===+a.row);if(!m||m.job!==a.job)return 'That item is not on this job list.';a._m=m;if(a.type==='material'){const g=(x,y)=>flat(x||y)===flat(y);if(g(a.product,m.prod)&&g(a.size,m.size)){if(g(a.qty,m.qty))return 'SKIP:Already on the list'+(m.qty?' ('+m.qty+')':'')+'.';if(m.qty)w.push('WARN:Already on the list: '+m.qty+'. Confirm changes it to '+a.qty+'.')}}}
   if((a.type==='material'||a.type==='note'||a.type==='schedule'||a.type==='todo')&&!S.jobs.some(j=>j.job===a.job)&&!(a.type==='material'||a.type==='matdel')||((a.type==='material'||a.type==='matdel')&&a.job!=='Copperfield'&&!S.jobs.some(j=>j.job===a.job)))return NOJOB;
   return w[0]||'';
 }
