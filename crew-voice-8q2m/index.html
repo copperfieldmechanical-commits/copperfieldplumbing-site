@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>window.CF_BUILD="1798436840";(function(){var B="1798436840";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||(window.CF_dirty&&CF_dirty())||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
+<script>window.CF_BUILD="1798437346";(function(){var B="1798437346";function chk(){if((window.CF_BUSY_UNTIL||0)>Date.now()||(window.CF_dirty&&CF_dirty())||document.getElementById("cam")||/Keep this screen open|Sending|Adding pictures|Making the daily report/.test((document.getElementById("out")||{}).textContent||""))return;try{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===B)return;var u=new URL(location.href);if(u.searchParams.get("v")===v)return;u.searchParams.set("v",v);location.replace(u.toString())}).catch(function(){})}catch(e){}}chk();document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=file],label,#camBtn,#voicebtn,button[id*=rec],button[id*=cam],button[id*=vid],.retryv"))window.CF_BUSY_UNTIL=Date.now()+15*60e3},true);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copperfield Office</title>
@@ -180,6 +180,7 @@ nav a.on{color:var(--cu2);font-weight:700;background:light-dark(#f6e6dc,#3a2416)
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 summary{cursor:pointer;font-weight:700;min-height:28px}
 .small{font-size:13px;color:var(--mute)}
+.jpsel,.actjob{font:16px "Inter Tight",system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;flex:1 1 160px;min-width:0;max-width:100%}.actjob{width:100%;margin-top:6px}.jpmsg{margin:4px 0 0}.jpmsg:empty{display:none}
 .scroll{overflow-x:auto}h3{font-size:18px;margin:16px 0 8px;line-height:1.25}
 html.loading main section>*:not(.calhead):not(#clk){display:none!important}html.loading #addshift,html.loading #reload{visibility:hidden}
 #status.wait::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:8px;vertical-align:-2px;border:2px solid var(--line);border-top-color:var(--cu);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
@@ -321,6 +322,29 @@ const nice=x=>{x=isoOf(x);return /^\d{4}-\d\d-\d\d$/.test(x)?fmtDate(x):x};
 const monthName=k=>/^\d{4}-\d\d$/.test(k)?new Date(Date.UTC(+k.slice(0,4),+k.slice(5)-1,15)).toLocaleDateString('en-US',{timeZone:'UTC',month:'long',year:'numeric'}):k;
 const times=s=>s.start?s.start+(s.end?' – '+s.end:''):'';
 const niceAt=x=>{const m=String(x||'').match(/^(\d{4}-\d\d-\d\d)[ ,T]+(\d{1,2}):(\d\d)/);return m?(m[1]===todayISO()?'Today':fmtDate(m[1]).replace(/, \d{4}$/,''))+' '+h12((+m[2]%24)+':'+m[3]):String(x||'')};
+// 1/2 typed alone would turn into a date in the sheet
+const frx=x=>/^\d+\s*[\/-]\s*\d/.test(String(x||''))?"'"+x:x;
+const NOJOB='This job is not in your Jobs list.';
+const jobOpts=cur=>'<option value="">Pick the job…</option>'+S.jobs.slice().sort((a,b)=>isActive(b)-isActive(a)).map(j=>'<option'+(j.job===cur?' selected':'')+'>'+esc(j.job)+'</option>').join('');
+const jobPick=(ref,cur)=>'<div class="btns jp" data-ref="'+esc(ref)+'"><select class="jpsel" aria-label="Job">'+jobOpts(cur)+'</select><button type="button" class="pri jpgo">Save</button></div><p class="small jpmsg"></p>';
+// what happened to a recording: where it went, which materials it added, and a way to put it in the right job
+function filedCard(r,ref){
+  const ok=/added to/.test(r.status||''),ms=r.materials||[],log=/Job Log/.test(r.status||'');
+  $('out').style.display='block';
+  $('out').innerHTML='<p class="rep">'+(ok?'Saved ✓ '+esc([log?'Job Log':'',ms.length||/Materials/.test(r.status)?'Materials':''].filter(Boolean).join(' + ')+(r.job?' · '+r.job:'')):'Which job is this for?')+'</p>'+
+    (ok&&r.guessed?'<p class="small">You did not name the job, so it went to the job you worked at today.</p>':'')+(r.text?'<p class="small" dir="auto">'+esc(r.text)+'</p>':'')+
+    (ms.length?'<ul class="small" style="margin:0 0 8px;padding-inline-start:20px">'+ms.map(m=>'<li>'+esc([m.item,m.size,m.qty].filter(Boolean).join(' · '))+(m.job!==r.job&&m.job!=='(job not clear)'?' · '+esc(m.job):'')+(m.had?' (already on the list)':'')+'</li>').join('')+'</ul>':'')+
+    (ok?'<details><summary class="small">Wrong job? Change it</summary>'+jobPick(ref,r.job)+'</details>':jobPick(ref,''))}
+document.addEventListener('click',async e=>{const b=e.target.closest?.('.jpgo');if(!b)return;e.stopPropagation();
+  const box=b.closest('.jp'),job=box.querySelector('.jpsel').value,m=box.nextElementSibling,ref=box.dataset.ref;if(!job){m.textContent='Pick the job first.';return}
+  b.disabled=true;b.textContent='Saving…';
+  try{const r=await CF.api('setJob',{audioRef:ref,job});const v=S.vn.find(x=>x.audio===ref);if($('out').contains(box))filedCard({status:r.status,job,text:v&&v.text||''},ref);$('detail').hidden=true;toast('Saved in '+job+' ✓');load(true)}
+  catch(x){b.disabled=false;b.textContent='Save';m.textContent='Not saved: '+why(x)}},true);
+// a recording whose text never came (the phone closed the app): finish it now, one at a time
+const tried={};
+function finishPending(){if(vRunning)return;const now=Date.parse(new Date().toLocaleString('sv-SE',{timeZone:tz}).replace(' ','T')+'Z');
+  const v=S.vn.find(v=>{if(v.text||!/^pending/i.test(v.status)||tried[v.audio])return false;const m=v.at.match(/^(\d{4}-\d\d-\d\d)[ T](\d{1,2}):(\d\d)/);if(!m)return false;const age=now-Date.parse(m[1]+'T'+String(+m[2]%24).padStart(2,'0')+':'+m[3]+':00Z');return age>6*6e4&&age<14*864e5});
+  if(!v)return;tried[v.audio]=1;CF.api('transcribe',{audioRef:v.audio}).then(()=>load(true)).catch(()=>finishPending())}
 const why=e=>e?.code==='network'?'no connection. Look at the list before you send it again, it may be saved':(e?.message||e?.code||String(e));
 
 async function get(id,range,fresh){
@@ -349,7 +373,7 @@ async function load(fresh){
     S.vn=vn.map((r,i)=>({row:i+2,at:r[0]||'',status:r[1]||'',kind:r[2]||'',job:r[3]||'',audio:r[4]||'',text:r[6]||'',undo:String(r[7]||''),kept:/^\[/.test(String(r[7]||''))?[]:String(r[7]||'').split(',').map(x=>x.trim()).filter(Boolean)})).filter(v=>v.audio);
     S.tx=tx.filter(r=>r[0]).map(r=>({date:String(r[0]),acct:r[1]||'',desc:r[2]||'',in:r[3]||'',out:r[4]||'',type:r[5]||'',cat:r[6]||'',who:r[7]||'',note:r[8]||'',month:String(r[9]||String(r[0]).slice(0,7))}));
     $('status').textContent='';$('setup').style.display='none';lastLoad=Date.now();document.documentElement.classList.remove('loading');
-    loadCal();loadToday();get(BJM,"'Job Notes'!A2:G2000",fresh).then(v=>{S.todo=v.filter(r=>r[1]&&r[2])}).catch(()=>{});
+    loadCal();loadToday();get(BJM,"'Job Notes'!A2:G2000",fresh).then(v=>{S.todo=v.filter(r=>r[1]&&r[2])}).catch(()=>{});setTimeout(finishPending,4000);
     $('fresh').textContent='Last updated: '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
     render();
   }catch(e){
@@ -386,7 +410,7 @@ function render(){
   $('crew').innerHTML=(lbl?'<p class="small">'+esc(lbl)+'</p>':'')+day.map(shiftLine).join('');$('crew').style.display=$('crew').previousElementSibling.style.display=day.length?'':'none';
   window.CF_todos&&CF_todos();window.CF_mypay&&CF_mypay();
   const vs=S.vn.filter(v=>!/^used \((OK|deleted)/i.test(v.status)&&(!/^used/i.test(v.status)||String(v.at).slice(0,10)>=new Date(Date.now()-2*864e5).toISOString().slice(0,10))).slice(-8).reverse();$('vbox').style.display=vs.length?'block':'none';
-  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(niceAt(v.at))+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns">'+(/^(done|used)/i.test(v.status)?'<div class="small" dir="auto">✓ '+esc(v.status.replace(/^done:\s*/i,'').replace(/^used \((.*)\)$/i,'$1'))+'</div>':'<div class="small">✓ Received</div>')+'<button class="okv pri" data-r="'+v.row+'">OK</button>'+(/^done/i.test(v.status)?'<button class="undov" data-r="'+v.row+'">Delete</button>':'<button class="delv" data-r="'+v.row+'">Delete</button>')+'</div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
+  $('vlist').innerHTML=vs.map(v=>'<div class="it'+tap(()=>voiceDetail(v))+'><div class="t">'+esc(v.kind==='video'?'Video job log':'Voice note')+' <span class="small n">'+esc(niceAt(v.at))+'</span></div>'+(v.text?'<div class="m" dir="auto">'+esc(v.text.slice(0,240))+'</div><div class="btns">'+(/^(done|used)/i.test(v.status)?'<div class="small" dir="auto">✓ '+esc(v.status.replace(/^done:\s*/i,'').replace(/^used \((.*)\)$/i,'$1'))+'</div>':/job not clear/.test(v.status)?'<div class="small err">⚠ Not in a job yet. Pick the job:</div><div style="flex-basis:100%">'+jobPick(v.audio,'')+'</div>':'<div class="small">✓ Received</div>')+'<button class="okv'+(/job not clear/.test(v.status)?'':' pri')+'" data-r="'+v.row+'">OK</button>'+(/^done/i.test(v.status)?'<button class="undov" data-r="'+v.row+'">Delete</button>':'<button class="delv" data-r="'+v.row+'">Delete</button>')+'</div>':(/^error/i.test(v.status)?'<div class="m err">Saved in Drive, but not turned into text yet.</div>':'<div class="m">Saved. Turning your voice into text…</div>')+'<div class="btns"><button class="delv" data-r="'+v.row+'">Delete</button></div>')+'</div>').join('');
   $('owed').innerHTML=owedCards();$('owed2').innerHTML=owedCards();
   $('active').innerHTML=S.jobs.filter(isActive).map(j=>'<div class="it'+tap(()=>jobDetail(j))+'><div class="t"><bdi>'+esc(j.job)+'</bdi></div><div class="m"><bdi>'+esc(j.status)+'</bdi> · <bdi>'+esc(j.client)+'</bdi></div></div>').join('');
   const open=S.mats.filter(notBought),oj={};open.forEach(m=>(oj[m.job]=oj[m.job]||[]).push(m));
@@ -464,6 +488,9 @@ Return ONLY JSON: {"reply": string, "table": {"columns":[...],"rows":[[...]]} or
 - For questions (who worked where, the schedule, what happened on a job), answer in reply from the data and return no actions.
 - Schedule questions (schedule, برنامه, plan, where do we go, who goes where): read "Schedule and calendar". Follow its note on which day "tomorrow" means. Say the weekday and date, and put the plan in the table (Time, Who, Where). Say a day is empty only when its line says "nothing booked". Do not offer to add plans.
 - Questions about a job (what did we do, what is left, explain it): the reply may be up to 5 short sentences. Use the job's status, notes, time sheet, job log, job notes, coming schedule and materials not bought. Say what was done with dates, then what is left. If no next step is written anywhere, say plainly that nothing is planned in the app.
+- Photos attached: ALWAYS return one "note" action per job he talks about (this is the job log), and put every photo number in it. Write what he said and what the photos show. Add a "todo" too only when he also gives tasks.
+- Materials: any material or tool he says is needed, missing, finished, to buy or to bring is a "material" action, one per item, also when it is said in passing next to work done. Work done is a "note". One message can give both.
+- If a note or a material has no clear job, still return the action with "job":"" and do not ask: the app shows a list to pick from.
 - Never answer a question with something that is not in DATA. If it is not there, say it is not recorded in the app.`;
 
 function describe(a){
@@ -499,7 +526,7 @@ function check(a,all){
   if(a.type==='material'&&!(+a.row>0)){const k=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const d=S.mats.find(m=>m.job===a.job&&k(m.prod)&&k(m.prod)===k(a.product)&&k(m.size)===k(a.size));if(d)a.row=d.row}
   if((a.type==='matdel'||(a.type==='material'&&+a.row>0))&&window.CF?.role!=='owner')return 'Only Armin can change or remove items on the list.';
   if(a.type==='matdel'||(a.type==='material'&&+a.row>0)){const m=S.mats.find(x=>x.row===+a.row);if(!m||m.job!==a.job)return 'That item is not on this job list.';a._m=m}
-  if((a.type==='material'||a.type==='note'||a.type==='schedule'||a.type==='todo')&&!S.jobs.some(j=>j.job===a.job)&&!(a.type==='material'||a.type==='matdel')||((a.type==='material'||a.type==='matdel')&&a.job!=='Copperfield'&&!S.jobs.some(j=>j.job===a.job)))return 'This job is not in your Jobs list.';
+  if((a.type==='material'||a.type==='note'||a.type==='schedule'||a.type==='todo')&&!S.jobs.some(j=>j.job===a.job)&&!(a.type==='material'||a.type==='matdel')||((a.type==='material'||a.type==='matdel')&&a.job!=='Copperfield'&&!S.jobs.some(j=>j.job===a.job)))return NOJOB;
   return w[0]||'';
 }
 
@@ -509,13 +536,20 @@ function showPlan(res,text){
   const _td=new Date().toLocaleDateString('en-CA',{timeZone:'America/Toronto'}),_n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   if(Array.isArray(res.actions))res.actions=res.actions.map(a=>{if(a&&a.type==='shift'&&/^\d{4}-\d\d-\d\d$/.test(a.date||'')&&a.date>_td){const ad=_n(a.address),j=S.jobs.find(j=>ad&&(ad.includes(_n(j.job))||_n(j.job).includes(ad)));res.reply='';return {type:'schedule',worker:a.worker,date:a.date,start:a.start,end:'',job:j?j.job:(a.address||''),note:''}}if(a&&a.type==='schedule')res.reply=String(res.reply||'').replace(/[^.\n]*(\$|pay|wage|earn|rate|estimat|حقوق|دستمزد)[^.\n]*[.\n]?/gi,'');return a});
   if(window.CF?.role!=='owner'&&Array.isArray(res.actions))res.actions=res.actions.filter(a=>a&&(a.type==='note'||a.type==='material'));
+  if(imgs.length){
+    const A=res.actions=(Array.isArray(res.actions)?res.actions:[]).filter(Boolean),all=imgs.map((_,i)=>i+1);let ns=A.filter(a=>a.type==='note');
+    if(!ns.length){const td=A.filter(a=>a.type==='todo'),said=text==='Make a job log note from these photos.'?'':text;
+      ns=[{type:'note',job:(A.find(a=>a.job)||{}).job||'',note:td.length?td.flatMap(t=>(t.items||[]).map(x=>x.text)).join('. '):said||'Job site photos',said,photos:all}];A.unshift(ns[0])}
+    const has=new Set(ns.flatMap(a=>(Array.isArray(a.photos)?a.photos:[]).map(Number)));ns[0].photos=(Array.isArray(ns[0].photos)?ns[0].photos:[]).map(Number).concat(all.filter(n=>!has.has(n)))}
   const acts=(Array.isArray(res.actions)?res.actions:[]).map(a=>{const c=check(a,res.actions);return {a,c}});
   plan={acts,text};
   const ok=acts.filter(x=>!x.c||x.c.startsWith('WARN:'));
   const tb=res.table&&Array.isArray(res.table.rows)&&res.table.rows.length?'<div class="scroll"><table class="tb"><thead><tr>'+(res.table.columns||[]).slice(0,4).map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+res.table.rows.slice(0,12).map(r=>'<tr>'+(Array.isArray(r)?r:[r]).slice(0,4).map(c=>'<td dir="auto">'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
-  out.innerHTML='<p dir="auto" class="rep">'+esc(lastReply)+'</p>'+tb+acts.map(({a,c})=>{const d=describe(a);const bad=c&&!c.startsWith('WARN:')&&!c.startsWith('SKIP:');const skip=c&&c.startsWith('SKIP:');return '<div class="act'+(bad?' bad':'')+(skip?' skip':'')+'"><b>'+esc(d.title)+'</b>'+(d.line?'<div dir="auto">'+esc(d.line)+'</div>':'')+(d.sub?'<div class="k">'+esc(d.sub)+'</div>':'')+(d.p&&d.p.length?'<div class="th2">'+d.p.map(b=>'<img alt="" src="'+URL.createObjectURL(b)+'">').join('')+'</div>':'')+(c?'<div class="w">'+esc(c.replace(/^(WARN|SKIP):/,''))+'</div>':'')+'</div>'}).join('')+(ok.length?'<div class="btns"><button class="pri" id="ok">Confirm ('+ok.length+')</button><button id="no">Cancel</button></div>':'');
+  out.innerHTML='<p dir="auto" class="rep">'+esc(lastReply)+'</p>'+tb+acts.map(({a,c},ai)=>{const d=describe(a);const bad=c&&!c.startsWith('WARN:')&&!c.startsWith('SKIP:');const skip=c&&c.startsWith('SKIP:');return '<div class="act'+(bad?' bad':'')+(skip?' skip':'')+'"><b>'+esc(d.title)+'</b>'+(d.line?'<div dir="auto">'+esc(d.line)+'</div>':'')+(d.sub?'<div class="k">'+esc(d.sub)+'</div>':'')+(d.p&&d.p.length?'<div class="th2">'+d.p.map(b=>'<img alt="" src="'+URL.createObjectURL(b)+'">').join('')+'</div>':'')+(c===NOJOB&&['note','material','todo','schedule'].includes(a.type)?'<div class="w">Which job is this for?</div><select class="actjob" data-i="'+ai+'" aria-label="Job">'+jobOpts('')+'</select>':c?'<div class="w">'+esc(c.replace(/^(WARN|SKIP):/,''))+'</div>':'')+'</div>'}).join('')+(ok.length?'<div class="btns"><button class="pri" id="ok">Confirm ('+ok.length+')</button><button id="no">Cancel</button></div>':'');
 }
 
+document.addEventListener('change',e=>{const s=e.target.closest?.('.actjob');if(!s||!plan||!s.value)return;
+  const a=plan.acts[+s.dataset.i].a,was=a.job;plan.acts.forEach(x=>{if(x.c===NOJOB&&(x.a===a||(x.a.job||'')===(was||'')))x.a.job=s.value});showPlan({reply:lastReply,actions:plan.acts.map(x=>x.a)},plan.text)});
 function localAnswer(text){
   if(!/(material|matrial|متریال|ماتریال|مصالح|لیست)/i.test(text))return false;
   if(/(add|buy|bought|need|order|remove|delete|clear|change|edit|replace|instead|take off|اضافه|بخر|خرید|لازم|سفارش|پاک|حذف|عوض|تغییر|بردار|کم کن|به جا|بزن|بنویس|ثبت|جدید)/i.test(text))return false;
@@ -529,6 +563,7 @@ function localAnswer(text){
   return true;
 }
 async function ask(){
+  if(lastVideo&&imgs.length&&!$('ask').value.trim()){const f=lastVideo;lastVideo=null;imgs=[];showThumbs();return sendVoice(f,'video',true)}
   const text=$('ask').value.trim()||(imgs.length?'Make a job log note from these photos.':'');if(!text)return;
   if(!sample&&window.claude?.use){try{sample=await window.claude.use('sample')}catch(e){}}
   if(!sample){$('out').style.display='block';$('out').textContent='The assistant is not available right now.';return}
@@ -545,7 +580,7 @@ async function ask(){
     showPlan(res,text);lastTalk={q:text.slice(0,400),a:String(res.reply||'').slice(0,400),t:Date.now()};window.CF_BUSY_UNTIL=Math.max(window.CF_BUSY_UNTIL||0,Date.now()+12e4);
     // answered and nothing to confirm: empty the box so the next message starts clean
     if(!plan.acts.length&&!imgs.length){$('out').insertAdjacentHTML('afterbegin','<p class="small" dir="auto" style="margin:0 0 6px">'+esc(text)+'</p>');if($('ask').value.trim()===text)$('ask').value=''}
-    if(window.CF_AUTO){if($('ok')&&plan.acts.some(x=>x.c&&x.c.startsWith('WARN:')))$('ok').insertAdjacentHTML('beforebegin','<p class="small" style="flex-basis:100%;margin:0">Not saved yet. Read the warning, then tap Confirm or Cancel.</p>');else if($('ok'))setTimeout(()=>{const o=$('ok');if(o)o.click()},50);else{const A=window.CF_AUTO;window.CF_AUTO=null;CF.api('update',{id:'BJM',range:'Voice Notes!B'+A.row,values:[['done: '+String(res.reply||'answered').slice(0,200)]]}).catch(()=>{})}}
+    if(window.CF_AUTO){if(plan.acts.some(x=>x.c&&!x.c.startsWith('SKIP:')))$('out').insertAdjacentHTML('beforeend','<p class="small" style="margin:6px 0 0">Not saved yet. '+(plan.acts.some(x=>x.c===NOJOB)?'Pick the job, then tap Confirm.':'Read the warning, then tap Confirm or Cancel.')+'</p>');else if($('ok'))setTimeout(()=>{const o=$('ok');if(o)o.click()},50);else{const A=window.CF_AUTO;window.CF_AUTO=null;CF.api('update',{id:'BJM',range:'Voice Notes!B'+A.row,values:[['done: '+String(res.reply||'answered').slice(0,200)]]}).catch(()=>{})}}
   }catch(e){
     const c=e?.code||'';
     const em=String(e?.message||e||'');out.innerHTML='<p class="rep err">'+(c==='timeout'?'No answer after 45 seconds. Press Send again.':/429|quota|exhausted/i.test(em)?'The assistant is busy right now. Try again in a minute.':c==='network'?'No connection. Try again.':c==='bad_code'?'This link is not valid. Open your personal link again.':'Could not get an answer. Try again.')+'</p>';
@@ -566,7 +601,7 @@ async function frames(f){
 }
 function showThumbs(){$('thumbs').innerHTML=imgs.map(b=>'<img alt="" src="'+URL.createObjectURL(b)+'">').join('')+(imgs.length?'<span class="small">'+imgs.length+' photo(s) will go with your message</span> <button class="play ghost" data-local="1">▶ Play</button>':'')}
 $('pics').addEventListener('change',async e=>{
-  const fs=[...e.target.files];e.target.value='';$('thumbs').innerHTML='<span class="small">Preparing photos…</span>';
+  const fs=[...e.target.files];e.target.value='';if(!imgs.length)lastVideo=null;$('thumbs').innerHTML='<span class="small">Preparing photos…</span>';
   for(const f of fs){try{if(f.type.startsWith('video/')){lastVideo=f;imgs.push(...await frames(f))}else imgs.push(await shrink(f))}catch(err){}}
   imgs=imgs.filter(Boolean);if(imgs.length>12){imgs=imgs.slice(0,12);toast('12 photos at a time. The rest were left out.')}showThumbs();
   if(lastVideo&&fs.some(f=>f.type.startsWith('video/'))){$('thumbs').insertAdjacentHTML('beforeend',' <button class="sendvid ghost">Send video for job log (sound + pictures)</button>')}
@@ -591,10 +626,10 @@ async function jobFolder(job){
   const hit=(f?.files||f?.items||[])[0];if(hit?.id)return hit;
   return pl(await mcp.callTool(GD,'create_file',{title:job,contentMimeType:'application/vnd.google-apps.folder',parentId:PHOTO_ROOT}));
 }
-async function savePhotos(job,list){
+async function savePhotos(job,list,bt){
   await driveServer();const folder=await jobFolder(job);if(!folder?.id)throw {message:'Could not make the job folder in Drive.'};
   const stamp=todayISO();let n=0;const ids=[];
-  for(const b of list){n++;const f=pl(await mcp.callTool(GD,'create_file',{title:`${stamp} ${job} ${n}.jpg`,parentId:folder.id,base64Content:await b64(b),contentMimeType:'image/jpeg',disableConversionToGoogleType:true}));if(f?.id)ids.push(f.id)}
+  for(const b of list){n++;const f=pl(await mcp.callTool(GD,'create_file',{title:`${stamp} ${job} ${bt||Date.now().toString(36)}-${imgs.indexOf(b)+1||n}.jpg`,parentId:folder.id,base64Content:await b64(b),contentMimeType:'image/jpeg',disableConversionToGoogleType:true}));if(f?.id)ids.push(f.id)}
   return (folder.viewUrl||('https://drive.google.com/drive/folders/'+folder.id))+(ids.length?' | ids: '+ids.join(','):'');
 }
 let ptimer=null,pidx=0,pframes=[];
@@ -718,7 +753,7 @@ async function runJob(j){
     await VDB.del(j.id);window.CF_pendDone&&CF_pendDone();window.CF_log&&CF_log('SAVED '+j.audioRef);
     out.innerHTML='<p class="rep">'+(j.kind==='video'?'Video saved ✓':'Voice saved ✓')+'</p><p class="small" id="tmsg">'+(j.kind==='video'||j.kind==='report'?'Making the daily report… (about a minute, keep this open)':'Turning it into text…')+''+esc(pics)+'</p>';
     load(true);
-    (window.CF_VI&&window.CF_VI.audioRef===j.audioRef?Promise.resolve(window.CF_VI):window.CF.api('transcribe',{audioRef:j.audioRef})).then(r=>{const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Check the text above, then press Send.';(r.row?Promise.resolve(r.row):rowOf()).then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
+    (window.CF_VI&&window.CF_VI.audioRef===j.audioRef?Promise.resolve(window.CF_VI):window.CF.api('transcribe',{audioRef:j.audioRef})).then(r=>{if(r.text&&j.kind!=='voice'){filedCard(r,j.audioRef);load(true);return}const m=$('tmsg');if(m){m.className='';m.setAttribute('dir','auto');const jl=r.status&&/Job Log/.test(r.status);if(r.text&&!jl){const a=$('ask');a.value=(a.value.trim()?a.value.trim()+' ':'')+r.text;m.textContent='Check the text above, then press Send.';(r.row?Promise.resolve(r.row):rowOf()).then(x=>{if(x)window.CF_AUTO={row:x,audio:j.audioRef}}).catch(()=>{})}else m.textContent=r.text||'Saved. The text will come a bit later.';if(jl)m.insertAdjacentHTML('afterend','<p class="small">Added to the Job Log'+(r.job?' for '+esc(r.job):'')+'.</p>')}load(true)}).catch(e=>{const m=$('tmsg');if(m)m.textContent='Saved. The text will come a bit later ('+(e?.message||'not ready')+').'});
   }catch(e){
     if(e?.code!=='network')j.tries=(j.tries||0)+1;j.lastTry=Date.now();try{await VDB.put(j)}catch(x){}
     const kept=j.kept||memJobs[j.id];
@@ -783,7 +818,7 @@ function openD(title,html){$('dtitle').textContent=title;$('dbody').innerHTML=ht
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('detail').hidden)$('detail').hidden=true});
 $('dclose').addEventListener('click',()=>{$('detail').hidden=true});
 $('detail').addEventListener('click',e=>{if(e.target.id==='detail')$('detail').hidden=true});
-document.addEventListener('click',e=>{const t=e.target.closest?.('.tapit');if(!t||e.target.closest('button'))return;const f=REG[+t.dataset.x];if(f)f()});
+document.addEventListener('click',e=>{const t=e.target.closest?.('.tapit');if(!t||e.target.closest('button,select,summary'))return;const f=REG[+t.dataset.x];if(f)f()});
 const siteKey=a=>String(a||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ').slice(0,2).join(' ');window.siteKey=siteKey;
 function shiftDetail(s){openD(s.worker+' · '+dLbl(s.date),kv([['Date',dLbl(s.date)+', '+String(s.date).slice(-4)],['Worker',s.worker],['Start',s.start],['End',s.end],['Site',s.addr],['Hours',s.hours],['Rate',s.rate],['Earned',s.amt]])+(window.CF?.role==='owner'&&s.worker!=='Ali'?'<div class="btns"><button class="delx" data-k="shift" data-w="'+esc(s.worker)+'" data-d="'+esc(s.date)+'" data-s="'+esc(s.start)+'" data-e="'+esc(s.end)+'">Delete</button></div>':''))}
 function workerDetail(e){const sh=S.shifts.filter(x=>x.worker===e.name).sort((a,b)=>b.t-a.t);const hrs=sh.reduce((a,x)=>a+(+x.hours||0),0);
@@ -808,7 +843,7 @@ document.addEventListener('click',async e=>{
     if(!(await sameRow(m))){msg('This row changed in the sheet. Tap Refresh and try again.');e.target.disabled=false;return}
     if(id==='msave'){
       const g=k=>$(k).value.trim();
-      await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!A'+m.row+':H'+m.row,values:[[g('e_job'),m.date,g('e_said'),g('e_prod'),g('e_size'),g('e_qty'),g('e_bought'),g('e_notes')]]});
+      await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!A'+m.row+':H'+m.row,values:[[g('e_job'),m.date,g('e_said'),g('e_prod'),frx(g('e_size')),frx(g('e_qty')),g('e_bought'),g('e_notes')]]});
       $('detail').hidden=true;toast('Saved ✓');
     }
     if(id==='mdelyes'){
@@ -909,7 +944,7 @@ document.addEventListener('click',async e=>{
 async function nextRow(w){const v=await get(TS,`${w}!M7:M506`,true);return 7+v.length}
 async function confirmPlan(){
   if(!plan)return;const btn=$('ok');btn.disabled=true;btn.textContent='Saving…';
-  const DELS=[],done=[],fail=[],UN=[],AU=window.CF_AUTO,TG=AU?' · vn '+String(AU.audio).slice(-8):'';
+  const again=[],DELS=[],done=[],fail=[],UN=[],AU=window.CF_AUTO,TG=AU?' · vn '+String(AU.audio).slice(-8):'';
   for(const {a,c} of plan.acts){
     if(c&&!c.startsWith('WARN:'))continue;
     try{
@@ -932,24 +967,25 @@ async function confirmPlan(){
         DELS.push(a);
       }else if(a.type==='material'&&+a.row>0&&a._m){
         const m=a._m,cur=(await get(BJM,'Materials!A'+m.row+':H'+m.row,true))[0]||[];if((cur[0]||'')!==m.job||(cur[3]||'')!==(m.raw[3]||''))throw {message:'the list changed, refresh'};
-        await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!D'+m.row+':F'+m.row,values:[[a.product||m.prod,a.size||m.size,a.qty||m.qty]]});const now3=[a.product||m.prod,a.size||m.size,a.qty||m.qty].map(String);
+        await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Materials!D'+m.row+':F'+m.row,values:[[a.product||m.prod,frx(a.size||m.size),frx(a.qty||m.qty)]]});const now3=[a.product||m.prod,a.size||m.size,a.qty||m.qty].map(String);
         done.push('changed '+(a.product||m.prod)+' for '+a.job);UN.push({t:'mc',j:a.job,a:now3,b:[m.prod,m.size,m.qty]});
       }else if(a.type==='material'){
-        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',a.size||'',a.qty||'','No','Added from Copperfield Office app'+TG]]});UN.push({t:'m',h:'Added from Copperfield Office app'+TG});
-        done.push('material for '+a.job);
+        await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Materials!A1',values:[[a.job,todayISO(),a.said||plan.text.slice(0,200),a.product||'',frx(a.size||''),frx(a.qty||''),'No','Added from Copperfield Office app'+TG]]});UN.push({t:'m',h:'Added from Copperfield Office app'+TG});
+        done.push('Materials · '+a.job+' · '+[a.product||a.said,a.size,a.qty].filter(Boolean).join(' · '));
       }else if(a.type==='note'){
         const p=pics(a);let link='';
-        if(p.length){try{link=await savePhotos(a.job,p);done.push(p.length+' photo(s) to Drive')}catch(e){fail.push('Photos: '+why(e))}}
+        if(p.length){try{link=await savePhotos(a.job,p,plan.bt=plan.bt||Date.now().toString(36))}catch(e){throw {message:'the photos did not upload ('+(e?.message||e?.code||e)+')'}}}
         await mcp.callTool(GS,'append_values',{spreadsheetId:BJM,range:'Job Log!A1',values:[[todayISO(),a.job,a.note,a.said||plan.text.slice(0,200),(window.CF?.role==='owner'?'Armin note':'Copperfield Office app · '+(window.CF?.name||'')),link?p.length+' photo(s): '+link:'']]});
-        UN.push({t:'l',d:todayISO(),j:a.job,n:String(a.note||'').slice(0,40)});done.push('note for '+a.job);
+        UN.push({t:'l',d:todayISO(),j:a.job,n:String(a.note||'').slice(0,40)});done.push('Job Log · '+a.job+(p.length?' · '+p.length+' photo(s)':''));
       }
-    }catch(e){fail.push(describe(a).title+': '+why(e))}
+    }catch(e){fail.push(describe(a).title+': '+why(e));again.push(a)}
   }
-  plan=null;
+  // what failed stays here with its photos, so one tap sends it again
+  plan=again.length?{acts:again.map(a=>({a,c:''})),text:plan.text,bt:plan.bt}:null;
   for(const a of DELS.sort((x,y)=>y.row-x.row)){try{await window.CF.api('deleteRow',{sheetId:2086516044,row:a._m.row,check:{col:1,value:a._m.job}});done.push('removed '+(a.product||'item')+' from '+a.job);UN.push({t:'md',r:a._m.raw})}catch(e){fail.push('Remove '+(a.product||'')+': '+why(e))}}
-  $('out').innerHTML=(done.length?'<p class="rep">Saved ✓</p><ul class="small" dir="auto" style="margin:0 0 8px;padding-inline-start:20px">'+done.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(fail.length?'<p class="err">'+esc('Not saved: '+fail.join(' | '))+'</p>':'');
+  $('out').innerHTML=(done.length?'<p class="rep">Saved ✓</p><ul class="small" dir="auto" style="margin:0 0 8px;padding-inline-start:20px">'+done.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(fail.length?'<p class="err">'+esc('Not saved: '+fail.join(' | '))+'</p>':'')+(again.length?'<div class="btns"><button class="pri" id="ok">Try again</button><button id="no">Cancel</button></div>':'');
   if(AU){window.CF_AUTO=null;usingVoice=0;try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+AU.row,values:[['done: '+(done.join(', ')||'nothing saved')+(fail.length?' · not saved: '+fail.join('; '):'')]]});await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!H'+AU.row,values:[[JSON.stringify(UN)]]})}catch(e){}}
-  if(done.length){if(usingVoice){try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+usingVoice,values:[['used']]})}catch(e){}usingVoice=0}$('ask').value='';imgs=[];showThumbs();load(true)}
+  if(done.length){if(usingVoice){try{await mcp.callTool(GS,'update_values',{spreadsheetId:BJM,range:'Voice Notes!B'+usingVoice,values:[['used']]})}catch(e){}usingVoice=0}if(!again.length){$('ask').value='';imgs=[];lastVideo=null;showThumbs()}load(true)}
 }
 $('out').addEventListener('click',e=>{if(e.target.id==='ok')confirmPlan();if(e.target.id==='no'){plan=null;window.CF_AUTO=null;$('out').style.display='none'}});
 $('go').addEventListener('click',ask);
