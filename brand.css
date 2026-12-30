@@ -22,7 +22,7 @@ h2{letter-spacing:-.035em}
 
 .branded-project-photo{position:relative}
 .branded-project-photo>img{display:block}
-.project-photo-brand{position:absolute;inset:auto 8px 8px auto;display:grid;justify-items:center;gap:2px;max-width:calc(100% - 16px);padding:6px 9px;color:#161616;background:rgba(255,255,255,.94);border-radius:4px;font-size:.58rem;line-height:1.2;text-align:center;pointer-events:none}
+.project-photo-brand{position:absolute;inset:auto 5px 5px auto;display:grid;justify-items:center;gap:2px;max-width:calc(100% - 16px);padding:6px 9px;color:#161616;background:rgba(255,255,255,.94);border-radius:4px;font-size:.58rem;line-height:1.2;text-align:center;pointer-events:none;transform:scale(.4);transform-origin:right bottom;opacity:.9}
 .project-photo-emblem{display:block;width:32px;height:26px;background:url("./copperfield-logo-small.png") center -3px/64px 48px no-repeat}
 .project-photo-brand strong{font-size:.84rem;letter-spacing:.065em;line-height:1}
 .project-photo-company{font-size:.49rem;font-weight:700;letter-spacing:.14em}
